@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markets · NOTCH</title>
+<meta name="description" content="Every HIP-4 outcome live on Hyperliquid, each with its own order book in a contract on Robinhood Chain.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#040604"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<script src="/vendor/ethers.umd.min.js" defer></script>
+</head><body>
+<main class="app">
+  <div class="pagehead"><h1>Markets</h1><p>Every outcome live on Hyperliquid has a book here. Large prices are Hyperliquid's. "Here" is the best price you can buy at on Robinhood Chain right now.</p></div>
+  <div class="stats"><div><span>Outcomes live</span><b id="sM">…</b></div><div><span>Traded here</span><b id="sV">…</b></div><div><span>USDG behind shares</span><b id="sB">…</b></div><div><span>USDG in open orders</span><b id="sL">…</b></div></div>
+  <div class="tools"><div class="chips" id="chips"></div><select id="sort" aria-label="Sort by"><option value="soon">Ending soonest</option><option value="book">Has a book here</option><option value="vol">Most traded here</option><option value="late">Ending latest</option></select><input id="q" placeholder="Search markets" aria-label="Search markets"></div>
+  <div class="grid" id="grid"><div class="empty" style="grid-column:1/-1">Reading Hyperliquid's outcome list…</div></div>
+  <div id="more" style="text-align:center;margin-top:24px"></div>
+  <div id="past"></div>
+  <p class="dim" id="foot" style="margin-top:26px;font-size:15px"></p>
+</main>
+<script type="module">
+import { chrome, APP, $, put, api, esc, big, cents, hlc, until, when, tally } from '/common.js';
+chrome(APP, null, { app: true });
+let data = null, cat = 'All', shown = 60;
+const hasBook = (o) => o.bid || o.ask, vol = (g) => g.outcomes.reduce((a, o) => a + Number(o.volume), 0);
+// price to buy a side on the book: side 0 at the best ask, side 1 at 1 minus the best bid
+const buy0 = (o) => (o.ask ? cents(o.ask) : '–'), buy1 = (o) => (o.bid ? cents(1000 - o.bid) : '–');
+function card(g) {
+  const head = `<div class="top"><span>${esc(g.category)}</span><span title="${esc(when(g.expiry))}">${g.settled ? 'settled on Hyperliquid' : g.expiry ? (g.expiry > Date.now() ? 'ends ' : 'ended ') + until(g.expiry) : ''}</span></div>`;
+  const v = vol(g), ft = `<div class="ft"><span>${g.outcomes.some(hasBook) ? '<b>Book open here</b>' : 'No orders here yet'}</span><span>${v ? '$' + big(v) + ' traded' : g.question !== null ? g.outcomes.length + ' outcomes' : 'outcome ' + g.outcomes[0].id}</span></div>`;
+  if (g.outcomes.length === 1) { const o = g.outcomes[0], h1 = o.hl === null ? null : 1 - o.hl;
+    const fin = o.status === 3, p = fin ? o.value / 1e6 : o.hl;
+    return `<div class="mk">${head}<h4><a href="/market?id=${o.id}">${esc(g.title)}</a></h4><div class="two">${tally(p)}
+      <a class="side" href="/market?id=${o.id}"><span>${esc(o.sides[0])}</span><b>${fin ? (o.value / 1e4).toFixed(0) + '¢' : hlc(o.hl)}</b><span>${fin ? 'final' : 'here ' + buy0(o)}</span></a>
+      <a class="side b" href="/market?id=${o.id}&side=1"><span>${esc(o.sides[1])}</span><b>${fin ? ((1e6 - o.value) / 1e4).toFixed(0) + '¢' : hlc(h1)}</b><span>${fin ? 'final' : 'here ' + buy1(o)}</span></a></div>${ft}</div>`; }
+  const rows = [...g.outcomes].filter((o) => !o.fallback).sort((a, b) => (b.hl ?? 0) - (a.hl ?? 0)).slice(0, 4);
+  return `<div class="mk">${head}<h4><a href="/market?id=${rows[0].id}">${esc(g.title)}</a></h4><div class="rows">${rows.map((o) => `<a href="/market?id=${o.id}"><span>${esc(o.title)}</span>${tally(o.hl)}<b>${hlc(o.hl)}</b></a>`).join('')}</div>${ft}</div>`;
+}
+function paint() {
+  if (!data) return;
+  const cats = ['All', ...new Set(data.groups.map((g) => g.category))];
+  put($('chips'), cats.map((c) => `<button class="chip ${c === cat ? 'on' : ''}" aria-pressed="${c === cat}" data-c="${esc(c)}">${esc(c)} <span>${c === 'All' ? data.groups.length : data.groups.filter((g) => g.category === c).length}</span></button>`).join(''));
+  const q = $('q').value.trim().toLowerCase(), sort = $('sort').value, now = Date.now();
+  let gs = data.groups.filter((g) => (cat === 'All' || g.category === cat) && (!q || (g.title + ' ' + g.outcomes.map((o) => o.title).join(' ')).toLowerCase().includes(q)));
+  const soon = (a, b) => (a.expiry < now) - (b.expiry < now) || a.expiry - b.expiry;
+  gs.sort(sort === 'vol' ? (a, b) => vol(b) - vol(a) || soon(a, b) : sort === 'book' ? (a, b) => b.outcomes.some(hasBook) - a.outcomes.some(hasBook) || soon(a, b) : sort === 'late' ? (a, b) => b.expiry - a.expiry : soon);
+  put($('grid'), gs.length ? gs.slice(0, shown).map(card).join('') : `<div class="empty" style="grid-column:1/-1">${data.groups.length ? 'No market matches that search.' : data.hlError ? 'Hyperliquid is not answering right now. This page retries by itself.' : 'No outcomes are live on Hyperliquid right now.'}</div>`);
+  put($('more'), gs.length > shown ? `<button class="btn" id="mb">Show ${Math.min(60, gs.length - shown)} more of ${gs.length}</button>` : '');
+  put($('past'), data.settled.length ? `<h3 style="margin:56px 0 14px;font-size:38px">Settled on Hyperliquid</h3><div class="grid">${data.settled.map(card).join('')}</div>` : '');
+  $('foot').textContent = `Hyperliquid's list was read ${data.at ? until(data.at) : 'never'} and its prices ${data.midsAt ? until(data.midsAt) : 'never'}. ${data.block ? 'The books were read at block ' + data.block.toLocaleString() + '.' : 'Trading opens when the contracts are on Robinhood Chain; until then there are no orders here.'}`;
+}
+async function load() { try { data = await api('/api/markets'); paint(); const s = await api('/api/stats'); $('sM').textContent = s.markets.toLocaleString(); for (const [i, v] of [['sV', s.volume], ['sB', s.backing], ['sL', s.locked]]) $(i).textContent = s.live ? '$' + big(v) : '–'; } catch {} }
+$('chips').onclick = (e) => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; shown = 60; paint(); } }; $('more').onclick = (e) => { if (e.target.closest('button')) { shown += 60; paint(); } };
+$('q').oninput = () => { shown = 60; paint(); }; $('sort').onchange = paint;
+load(); setInterval(load, 8000);
+</script>
+</body></html>

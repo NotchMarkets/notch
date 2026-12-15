@@ -1,0 +1,27 @@
+{
+  "name": "notch",
+  "version": "0.1.0",
+  "description": "An order book on Robinhood Chain for every HIP-4 outcome on Hyperliquid. Each share is backed by USDG in a contract with no owner, and results follow Hyperliquid through a bonded oracle.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node _dev/dev.mjs",
+    "build": "cd contracts && forge build",
+    "test": "npm run test:contracts && npm run test:node",
+    "test:contracts": "cd contracts && forge test",
+    "test:node": "node test/hl.test.mjs && node test/unit.mjs && node test/e2e.mjs && node test/agent.mjs && node test/quantum.mjs && node test/relay.mjs",
+    "test:fork": "node test/fork.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "verify": "node scripts/verify.mjs",
+    "configure": "node scripts/configure.mjs",
+    "quote": "node scripts/quoter.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.13.4"
+  }
+}

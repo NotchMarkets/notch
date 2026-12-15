@@ -1,0 +1,14 @@
+.git
+node_modules
+contracts
+test
+_dev
+_studio
+brand
+data
+**/*.dev.json
+**/*.log
+**/.env*
+**/*-keys.txt
+**/notch-agent.json
+**/notch-account-*.json

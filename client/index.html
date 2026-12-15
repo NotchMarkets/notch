@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOTCH · Every Hyperliquid outcome, tradable on Robinhood Chain</title>
+<meta name="description" content="Every HIP-4 outcome live on Hyperliquid has an order book on Robinhood Chain. One USDG stands behind each pair of shares in a contract with no owner, and Hyperliquid's own result decides who is paid.">
+<meta property="og:type" content="website"><meta property="og:title" content="NOTCH · Split a dollar on anything"><meta property="og:description" content="Every Hyperliquid outcome, with its own order book on Robinhood Chain. One USDG behind each pair of shares. No owner.">
+<meta property="og:url" content="__ORIGIN__/"><meta property="og:image" content="__ORIGIN__/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#040604"><link rel="icon" href="/favicon.svg"><link rel="preload" href="/vendor/fonts/stencil.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/landing.css">
+</head><body>
+
+<div class="stage" id="hero"><div class="pin">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <h1 id="h1"><span class="l1">Split a dollar</span> <span class="l2">on anything.</span></h1>
+  <a class="read" id="read" href="/markets" hidden><span id="rQ"></span><b id="rO"></b><i><em><small id="r0"></small><strong id="p0"></strong></em><em><small id="r1"></small><strong id="p1"></strong></em></i></a>
+  <div class="lead" id="lead"><p>Every outcome live on Hyperliquid has an order book on Robinhood Chain. Buy a side at your price. If it wins, each share pays 1 USDG.</p><div class="row"><a class="btn solid" href="/markets">Open markets</a><a class="btn" href="#how">How it works</a></div><p class="stat" id="stat"></p></div>
+  <p class="opened" id="opened" aria-hidden="true">One dollar in.<br>Two sides out.</p>
+</div></div>
+
+<section class="green" id="how"><div class="in">
+  <h2 class="sr">One dollar in. Two sides out.</h2>
+  <p class="big">Two people disagree. One buys Yes, the other buys No, and their prices add up to a dollar. The book locks that dollar behind one share of each. When the answer arrives, one of the two shares is worth all of it.</p>
+  <div class="dollar" id="dollar">
+    <div class="tags"><div><span>Yes costs</span><b id="dY">63¢</b></div><div><span>No costs</span><b id="dN">37¢</b></div></div>
+    <div class="cut"><input type="range" id="dP" min="2" max="98" value="63" aria-label="Where the dollar is cut, in cents for Yes"></div>
+    <div class="fate"><button data-f="1">It happens</button><button data-f="0">It does not</button><p id="dR" aria-live="polite">Drag the notch, then decide how it ends.</p></div>
+  </div>
+  <ol class="three">
+    <li><h3>Mirror</h3><p>Hyperliquid lists an outcome and it is a market here, under the same number. Nobody has to approve it or set it up.</p></li>
+    <li><h3>Trade</h3><p>Buy or sell either side with a limit order. The best price trades first, and at the same price the oldest order does.</p></li>
+    <li><h3>Settle</h3><p>Hyperliquid publishes the result, the oracle carries it over, and winning shares redeem for USDG.</p></li>
+  </ol>
+</div></section>
+
+<section class="sec" id="live"><div class="wrap">
+  <div class="head"><h2>Every notch<br>is a market</h2><p>These are trading right now. Each cut is where Hyperliquid's traders split the dollar between one side and the other.</p></div>
+  <div class="comb" id="comb"><p class="dim">Reading Hyperliquid's list…</p></div>
+  <div class="after"><a class="btn solid" href="/markets" id="allM">All markets</a><p id="nums"></p></div>
+</div></section>
+
+<section class="sec story" id="story"><div class="wrap">
+  <svg class="sticks" id="sticks" viewBox="0 0 1200 250" role="img" aria-label="A notched stick split down its length, the two halves sliding until the notches line up"></svg>
+  <div class="cols"><h2>Cut once. Split. Both halves agree.</h2><div>
+    <p>In medieval England a debt was cut as notches into a stick, and the stick was split down its length. The lender kept one half, the stock. The borrower kept the other, the foil. Neither could change the deal alone, because the notches had to line up. The Exchequer kept its accounts this way until 1826.</p>
+    <p>NOTCH does it with a dollar. Two people agree on a price, the book cuts it into one USDG, and each takes a half. Put the halves back together and they are worth exactly the dollar they came from.</p></div></div>
+</div></section>
+
+<section class="sec" id="mirror"><div class="wrap">
+  <div class="head"><h2>What crosses,<br>and what stays</h2><p>Three things come from Hyperliquid, and all three are public on its API, so anyone can check them. The money never leaves Robinhood Chain.</p></div>
+  <div class="split">
+    <div><h3>Read from Hyperliquid</h3><dl><dt>The list</dt><dd>Which outcomes exist, with their names, sides, rules and end times.</dd><dt>The price</dt><dd>Its order book and its price history, shown beside the book here.</dd><dt>The result</dt><dd>What each side pays, to the millionth of a dollar.</dd></dl></div>
+    <div class="g"><h3>Kept on Robinhood Chain</h3><dl><dt>Your orders</dt><dd>Every bid and offer rests in the contract until it trades or you cancel it.</dd><dt>Your dollars</dt><dd>One USDG behind each pair of shares, held by the book and by nobody else.</dd><dt>Your payout</dt><dd>Redeem and withdraw are yours to call, from this site or from a block explorer.</dd></dl></div>
+  </div>
+</div></section>
+
+<section class="sec" id="settle"><div class="wrap">
+  <div class="head"><h2>Whistle<br>to wallet</h2><p>A contract on Robinhood Chain cannot see Hyperliquid, so a person or a bot carries each result over, with money behind their word.</p></div>
+  <div class="line" id="line">
+    <div><h3>Hyperliquid settles</h3><p>The result is public: 1, 0, or any fraction between them for a market that pays by range.</p></div>
+    <div><h3>Somebody reports it</h3><p>Anyone can, with a <span class="cBond">10</span> USDG bond. NOTCH runs a bot that does it for every market holding money. Trading here closes.</p></div>
+    <div><h3><span class="cWin">2 hours</span> to object</h3><p>Anyone can challenge with the same bond. Unchallenged, the result is final and the bond goes back.</p></div>
+    <div class="end"><h3>Shares redeem</h3><p>Each share pays what its side won, in USDG, with no deadline to claim it.</p></div>
+  </div>
+  <p class="aside">If a report is challenged, the arbiter has <span class="cRul">3 days</span> to rule for the value Hyperliquid published, and whoever was wrong loses their bond. If it does not rule in time, the market settles at 50¢ a side, so money can never be stuck. <a href="/docs#oracle">Every path, in detail</a></p>
+</div></section>
+
+<section class="sec" id="contracts"><div class="wrap">
+  <div class="head"><h2>Three contracts.<br>No owner.</h2><p>No admin key, no pause, no upgrade. What was set on the first day, the fee and the challenge window included, is set for good.</p></div>
+  <div class="abi">
+    <div><h3>OutcomeBook</h3><p>Holds the USDG, the shares and every open order, and matches them.</p><ul><li><code>place</code> trades, then rests what is left</li><li><code>cancel</code> returns what the order locked</li><li><code>split</code> 1 USDG becomes one share of each side</li><li><code>merge</code> one share of each side becomes 1 USDG</li><li><code>redeem</code> shares become USDG once it is final</li><li><code>withdraw</code> your balance, to you only</li></ul><p class="ad" id="aB">On Robinhood Chain at launch</p></div>
+    <div><h3>MirrorOracle</h3><p>Stores one number per outcome: what the first side pays.</p><ul><li><code>report</code> a result, with a bond</li><li><code>challenge</code> it, with the same bond</li><li><code>finalize</code> once the window has passed</li><li><code>rule</code> the arbiter, on a challenge only</li><li><code>timeout</code> half a dollar each if it never rules</li><li><code>collect</code> bonds returned or won</li></ul><p class="ad" id="aO">On Robinhood Chain at launch</p></div>
+    <div><h3>HashAccountFactory</h3><p>Opens accounts that only a hash-based signature can move.</p><ul><li><code>create</code> an account from a Merkle root</li><li><code>execute</code> up to six calls with one key</li><li><code>rotate</code> install the next set of keys</li></ul><p class="ad" id="aQ">On Robinhood Chain at launch</p></div>
+  </div>
+  <p class="aside">The book publishes three sums: balances, backing and open orders. Together they equal the USDG it holds, and a test runs thousands of random trading sessions to hold it to that. <a href="/docs#contracts">Every function</a></p>
+</div></section>
+
+<section class="sec" id="ways"><div class="wrap">
+  <h2 class="solo">Four ways in</h2>
+  <div class="ways">
+    <a href="/markets"><h3>With your wallet</h3><p>Any Ethereum wallet works. Orders draw on the USDG in it, and each one is a transaction you sign.</p></a>
+    <a href="/quantum"><h3>Without one</h3><p>Open an account in this browser, guarded by one-time hash keys instead of elliptic curves. NOTCH's relay pays the gas.</p></a>
+    <a href="/agents"><h3>With an agent</h3><p>One MCP address gives any AI agent the books, the gaps and ready-made orders. It signs with its own key.</p></a>
+    <a href="/edge"><h3>Across both books</h3><p>The same outcome can cost less here than on Hyperliquid. Edge ranks every gap, with the fee already taken off.</p></a>
+  </div>
+</div></section>
+
+<section class="sec" id="token"><div class="wrap">
+  <div class="head"><h2>One fee.<br>One address.</h2><p>The rate and the place it goes are written into the book and cannot be edited, by anyone, ever.</p></div>
+  <div class="fee">
+    <div class="num"><b class="cFee">1%</b><span>of the cheaper side, paid only by an order that trades at once</span></div>
+    <table><tr><th>Trade at</th><th>Fee a share</th></tr><tr><td>50¢</td><td id="f50">0.50¢</td></tr><tr><td>80¢ or 20¢</td><td id="f20">0.20¢</td></tr><tr><td>95¢ or 5¢</td><td id="f05">0.05¢</td></tr><tr><td>An order that waits in the book</td><td>0</td></tr></table>
+    <div><p><b>$NOTCH</b> is the token of the book. Every fee lands at one fixed address in the same transaction as the trade, so what the book earns is on the chain for holders to count. Next for it: a staking contract that those fees are paid into.</p><p id="sinkP" hidden><a id="sinkL" target="_blank" rel="noopener">The fee address</a></p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="roadmap"><div class="wrap">
+  <h2 class="solo">Built, and next</h2>
+  <div class="road">
+    <div class="ok"><h3>The book</h3><p>Limit orders, price then time, and three ways for two orders to meet, in one contract.</p></div>
+    <div class="ok"><h3>The oracle</h3><p>Bonded reports, a challenge window, an arbiter and a way out if the arbiter is silent.</p></div>
+    <div class="ok"><h3>Hash accounts</h3><p>Trading without a wallet or gas, from an account no elliptic-curve key can move.</p></div>
+    <div class="ok"><h3>Agents and Edge</h3><p>An MCP address, an agent kit, and a live board of every gap to Hyperliquid.</p></div>
+    <div id="rdM"><h3>Robinhood Chain</h3><p>The contracts and $NOTCH go live together.</p></div>
+    <div><h3>Audit, then staking</h3><p>An outside review of all three contracts, then the contract that shares the fees.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="faq"><div class="wrap cols">
+  <h2>Asked and answered</h2>
+  <div class="faq">
+    <details open><summary>What is NOTCH?</summary><p>An order book on Robinhood Chain for the outcome markets Hyperliquid lists under HIP-4. The list, the reference prices and the results come from Hyperliquid. The orders, the USDG and the payouts live in contracts here.</p></details>
+    <details><summary>Is the price here the same as on Hyperliquid?</summary><p>Not by rule. This is its own book, filled by whoever places orders in it. A share here and a share there pay the same at the end, so a gap between the two prices is worth something to whoever closes it.</p></details>
+    <details><summary>Who holds my USDG?</summary><p>The book contract. One USDG stands behind every pair of shares, an open order locks exactly what it may spend, and the rest is your balance, which only you can withdraw.</p></details>
+    <details><summary>Can the team pause it or move funds?</summary><p>No. There is no function for it in any of the three contracts. One role exists, the arbiter, and all it can do is decide a result that somebody has challenged. USDG itself is issued by a company that can pause it or freeze an address, and that is outside these contracts.</p></details>
+    <details><summary>Where do shares come from?</summary><p>From the trade. When somebody buying Yes at 60¢ meets somebody buying No at 40¢, their dollar becomes one share of each. When two sellers meet, the pair is retired and its dollar is split between them. When a buyer meets a seller of the same side, the share changes hands.</p></details>
+    <details><summary>What if somebody reports a wrong result?</summary><p>Anyone can challenge it inside the window with the same bond. The arbiter rules for the value Hyperliquid published, and the wrong side's bond is lost. NOTCH's bot compares every report with Hyperliquid and challenges the ones that differ.</p></details>
+    <details><summary>What does it cost?</summary><p><span class="cFee">1%</span> of the cheaper side, and only for an order that trades at once. Waiting in the book, cancelling, splitting, merging, redeeming and withdrawing are free. Gas is paid in ETH<span id="gasT"></span>.</p></details>
+    <details><summary>Do I need a wallet?</summary><p>No. The <a href="/quantum">Quantum page</a> opens an account in your browser and NOTCH's relay carries what it signs, so you need neither a wallet nor ETH. You do need USDG on Robinhood Chain to trade with.</p></details>
+    <details><summary>What does quantum-safe mean here?</summary><p>An ordinary wallet is guarded by an elliptic-curve key, which a large enough quantum computer could work out. These accounts are guarded by one-time signatures built only from hashes. The chain underneath and USDG still use elliptic curves; your account does not.</p></details>
+    <details><summary>Is NOTCH part of Hyperliquid or Robinhood?</summary><p>No. It is an independent project that reads Hyperliquid's public API and runs on Robinhood Chain. Neither company operates it or stands behind it.</p></details>
+    <details><summary>What are the risks?</summary><p>The contracts are open source and tested, and have not been audited yet. A wrong result that nobody challenges in time becomes final. A thin book has wide prices, so set your limit. Shares are paid in USDG and carry its risks. Some places restrict prediction markets, so check the rules where you live.</p></details>
+  </div>
+</div></section>
+
+<section class="sec last"><div class="wrap"><h2>Where would<br>you cut it?</h2><div class="row"><a class="btn solid" href="/markets">Open markets</a><a class="btn" href="/docs">Read the docs</a><span class="ca" id="ca"></span></div></div></section>
+
+<script type="module" src="/landing.js"></script>
+</body></html>

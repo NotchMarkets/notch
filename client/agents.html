@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agents · NOTCH</title>
+<meta name="description" content="One MCP address gives any AI agent NOTCH's markets, both order books and every gap between them, and answers with unsigned transactions the agent signs itself.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#040604"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<script src="/vendor/ethers.umd.min.js" defer></script>
+<style>
+.ag{display:grid;grid-template-columns:350px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.tl button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 18px 11px;cursor:pointer;color:var(--mute);font:400 14.5px/1.4 var(--sans)}.tl button:last-child{border-bottom:0}.tl button:hover{background:var(--p2)}.tl button.on{background:var(--p3);box-shadow:inset 6px 0 var(--g);color:var(--text)}
+.tl b{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font:400 15px/1.4 var(--mono);color:var(--ink)}.tl i{font:500 13.5px/1 var(--sans);font-style:normal;color:var(--mute);white-space:nowrap}.tl .on i{color:var(--g2)}.tl span{display:block;margin-top:2px}
+textarea.code{min-height:150px;resize:vertical}#out{max-height:460px;min-height:130px}#out.bad{border-color:var(--red)}.go1{display:flex;gap:14px;align-items:center;margin:14px 0 4px;flex-wrap:wrap}.txs small{overflow-wrap:anywhere}.txs .ok{font:500 14px var(--sans)}#kit .code{margin-top:16px;white-space:pre;overflow-x:auto}#kit p{max-width:900px}.cp .btn{align-self:flex-start}
+@media(max-width:900px){.ag{grid-template-columns:1fr}.tl{max-height:330px;overflow:auto}}
+</style>
+</head><body>
+<main class="app">
+  <div class="pagehead"><h1>Agents</h1><p>Give an AI agent one address and it can read every market, compare both order books and ask for an order. The answer is an unsigned transaction, and the agent signs it with its own key.</p></div>
+  <div class="stats"><div><span>Tools</span><b id="sT">…</b></div><div><span>Protocol</span><b>MCP</b></div><div><span>Keys NOTCH holds</span><b class="up">None</b></div><div><span>Sign-up</span><b>None</b></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel pad"><h3>The address</h3><p>Model Context Protocol over HTTP. No account and no API key.</p><div class="cp" style="margin-top:14px"><code class="code" id="ep"></code><button class="btn" id="epC">Copy</button></div></div>
+    <div class="panel pad"><h3>Add it to an agent</h3><p>Paste this into the MCP settings of Claude, Cursor or any other client.</p><div class="cp" style="margin-top:14px"><code class="code" id="cf"></code><button class="btn" id="cfC">Copy</button></div></div>
+  </div>
+  <div class="ag">
+    <div class="panel"><div class="hd"><span>Tools</span><span id="tN"></span></div><div class="tl" id="tools"></div></div>
+    <div class="col">
+      <div class="panel"><div class="hd"><span>Try it: <span class="mono" id="cName">…</span></span><span id="ms"></span></div><div class="pad">
+        <p id="cWhat"></p><label for="args">Arguments</label><textarea class="code" id="args" spellcheck="false"></textarea>
+        <div class="go1"><button class="btn solid" id="run">Call the tool</button><span class="dim" id="hint"></span></div>
+        <label for="out">Answer</label><pre class="code" id="out" tabindex="0">This console talks to the same address an agent uses. Pick a tool and call it.</pre>
+      </div></div>
+      <div class="panel" id="txP" hidden><div class="hd"><span>Unsigned transactions</span><span id="txN"></span></div><div class="mini txs" id="txs"></div><div class="pad" style="padding-top:0"><button class="btn solid wide" id="sign">Connect a wallet to sign</button><p class="dim" id="txH" style="margin-top:12px;font-size:15px">An agent does this step with its own key. Here your wallet stands in for it.</p></div></div>
+    </div>
+  </div>
+  <div class="panel pad" style="margin-top:14px" id="kit"><h3>An agent without a wallet</h3><p>An agent needs neither a wallet nor ETH. The kit in the repository opens a <a href="/quantum" style="color:var(--g2);text-decoration:underline">quantum-safe account</a>, keeps its one-time keys on the agent's own machine, checks every transaction it is offered and signs it there. NOTCH's relay pays the gas and cannot change what was signed. All the account needs is USDG.</p><pre class="code" id="sh"></pre></div>
+</main>
+<script type="module">
+import { chrome, APP, $, put, esc, copy, wallet, connect, send, toast, short, config } from '/common.js';
+import { stored } from '/qaccount.js';
+chrome(APP, null, { app: true });
+const EP = location.origin + '/mcp', NOBODY = '0x' + '0'.repeat(40), CF = JSON.stringify({ mcpServers: { notch: { url: EP } } }, null, 2);
+let tools = [], cur = '', txs = [], from = '', seed = null, rid = 0, cfg = {};
+$('ep').textContent = EP; $('epC').onclick = () => copy(EP, 'Address'); $('cf').textContent = CF; $('cfC').onclick = () => copy(CF, 'Settings');
+const rpc = (method, params) => fetch('/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }) }).then((r) => r.json());
+const kind = (n) => (n.startsWith('build_') ? 'builds' : /^(create|relay)_/.test(n) ? 'sends' : 'reads');
+/** Arguments to start from: a market that has a book right now, and the connected address. */
+function starting(name) {
+  const who = wallet.account || NOBODY, m = seed, q = cfg.chainId && stored(cfg.chainId);
+  return { search_markets: { has_book: true, limit: 5 }, get_market: { market: m ? m.id : 0 }, get_edge: { limit: 5 }, get_account: { address: who }, get_quantum_account: { address: q ? q.address : who },
+    build_order: { address: who, market: m ? m.id : 0, side: 'yes', action: 'buy', price_cents: m && m.best_offer_cents ? m.best_offer_cents : 50, shares: 100 },
+    build_cancel: { order_ids: [1] }, build_redeem: { market: m ? m.id : 0 }, build_withdraw: { amount_usdg: 10 }, create_quantum_account: { root: '0x…', height: 8 }, relay_quantum_calls: { account: q ? q.address : '0x…', index: 0, calls: [], sig: [], path: [] } }[name] || {};
+}
+function pick(name) { const t = tools.find((x) => x.name === name); if (!t) return; cur = name; $('cName').textContent = name; $('cWhat').textContent = t.description; $('args').value = JSON.stringify(starting(name), null, 2); const keys = kind(name) === 'sends'; $('run').disabled = keys; $('hint').textContent = keys ? 'This one needs one-time keys. The kit below makes them and calls it.' : ''; list(); }
+function list() {
+  $('tN').textContent = tools.length; put($('tools'), tools.map((t) => `<button data-t="${esc(t.name)}" class="${t.name === cur ? 'on' : ''}" aria-pressed="${t.name === cur}"><b>${esc(t.name)}<i>${kind(t.name)}</i></b><span>${esc(t.description.split(/[.:] /)[0].replace(/\.$/, ''))}.</span></button>`).join(''));
+}
+function paintTx() {
+  $('txP').hidden = !txs.length; $('txN').textContent = txs.length; const other = !!(from && wallet.account && from.toLowerCase() !== wallet.account.toLowerCase()), sent = txs.length && txs.every((t) => t.done);
+  $('txs').innerHTML = txs.map((t, i) => `<div class="it"><span>${i + 1}. ${esc(t.description)}<small>to ${esc(t.to)}, ${Math.round((t.data.length - 2) / 2)} bytes of calldata</small></span><span></span><span class="${t.done ? 'ok' : 'dim'}">${t.done ? 'sent' : 'unsigned'}</span></div>`).join('');
+  $('sign').textContent = !wallet.account ? 'Connect a wallet to sign' : sent ? 'Sent' : 'Sign and send'; $('sign').disabled = !!wallet.account && (sent || other);
+  $('txH').textContent = other ? `These were built for ${short(from)}, and the connected address is ${short(wallet.account)}. Call the tool again with your own address.` : 'An agent does this step with its own key. Here your wallet stands in for it.';
+}
+$('tools').onclick = (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.t); };
+$('run').onclick = async () => {
+  let a; try { a = JSON.parse($('args').value || '{}'); } catch { return toast('The arguments are not valid JSON.', true); }
+  $('run').disabled = true; const t0 = performance.now();
+  try { const r = await rpc('tools/call', { name: cur, arguments: a }), res = r.result, text = res ? res.content[0].text : r.error.message, good = !!res && !res.isError;
+    $('out').textContent = text; $('out').classList.toggle('bad', !good); $('ms').textContent = Math.round(performance.now() - t0) + ' ms'; txs = []; from = '';
+    if (good) { try { const j = JSON.parse(text); if (Array.isArray(j.transactions)) { txs = j.transactions.map((x) => ({ ...x })); from = j.from || ''; } } catch {} } paintTx();
+  } catch (e) { $('out').textContent = 'The address did not answer: ' + e.message; $('out').classList.add('bad'); }
+  $('run').disabled = false;
+};
+$('sign').onclick = async () => {
+  if (!wallet.account) return connect(); $('sign').disabled = true;
+  for (const t of txs) { if (t.done) continue; if (!(await send(t.description, () => wallet.signer.sendTransaction({ to: t.to, data: t.data })))) break; t.done = true; paintTx(); }
+  paintTx(); if (txs.length && txs.every((t) => t.done)) toast('Every transaction is on the chain. Call get_account to see the result.');
+};
+wallet.onChange(() => { paintTx(); if (cur && $('args').value.includes(NOBODY)) pick(cur); });
+const find = async (args) => { try { return JSON.parse((await rpc('tools/call', { name: 'search_markets', arguments: args })).result.content[0].text).markets; } catch { return []; } };
+(async () => {
+  cfg = await config(); const dir = cfg.gh ? cfg.gh.split('/').pop() : '';
+  $('sh').textContent = `${dir ? `git clone ${cfg.gh} && cd ${dir}` : '# in a copy of the NOTCH repository'}\nnpm install\n${cfg.site ? '' : `export NOTCH_URL=${location.origin}\n`}\n# opens the account; its keys stay in ./notch-agent.json\nnode agent/notch-agent.mjs new\n\n# market, side, price in cents, shares\nnode agent/notch-agent.mjs buy 1234 yes 55 100\nnode agent/notch-agent.mjs status`;
+  try { tools = (await rpc('tools/list')).result.tools; $('sT').textContent = tools.length; } catch { $('tools').innerHTML = '<p class="none">The address is not answering right now.</p>'; return; }
+  const ms = await find({ has_book: true, limit: 30 }); seed = ms.find((m) => m.best_offer_cents > 20 && m.best_offer_cents < 80 && m.best_bid_cents) || ms.find((m) => m.best_offer_cents) || ms[0] || (await find({ limit: 1 }))[0] || null;
+  pick('search_markets');
+})();
+</script>
+</body></html>
