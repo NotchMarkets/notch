@@ -21,7 +21,7 @@ export async function checkRelay() {
   if (!relayer) return; const was = relay.on;
   try { relay.on = (await provider.getBalance(relayer.address)) > (await gasPrice()) * CREATE_GAS * 20n; } catch { return; }
   relay.address = relay.on ? relayer.address : '';
-  if (was !== relay.on) log(relay.on ? `[relay] on, paying gas from ${relayer.address}` : `[relay] off: ${relayer.address} needs ETH for gas`);
+  if (was !== relay.on) log(relay.on ? `[relay] on, paying gas from ${relayer.address}` : `[relay] off: ${relayer.address} needs HYPE for gas`);
 }
 
 export const bad = (m, code = 400) => { throw Object.assign(new Error(m), { http: code }); };
@@ -40,13 +40,13 @@ export async function qAccount(address) {
   const c = new ethers.Contract(address, ACCOUNT_ABI, provider), [next, epoch, height] = (await Promise.all([c.next(), c.epoch(), c.height()])).map(Number);
   return { c, next, epoch, height, size: 2 ** height, left: 2 ** height - next };
 }
-/** The calls in the exact form they are signed in. Only the book, the oracle, USDG and the account itself can be called. */
+/** The calls in the exact form they are signed in. Only the book, the oracle, USDC and the account itself can be called. */
 export function cleanCalls(account, calls) {
   if (!Array.isArray(calls) || !calls.length || calls.length > 6) bad('send between one and six calls');
-  const open = new Set([BOOK, ORACLE, fixed.usdg, account].map((x) => String(x).toLowerCase()));
+  const open = new Set([BOOK, ORACLE, fixed.usdc, account].map((x) => String(x).toLowerCase()));
   return calls.map((c) => {
     if (!isAddr(c?.to) || typeof c.data !== 'string' || !/^0x([0-9a-fA-F]{2})*$/.test(c.data) || c.data.length > 4098) bad('each call needs a "to" address and hex "data"');
-    if (!open.has(c.to.toLowerCase())) bad('the relay only carries calls to the book, the oracle, USDG and the account itself');
+    if (!open.has(c.to.toLowerCase())) bad('the relay only carries calls to the book, the oracle, USDC and the account itself');
     return { to: ethers.getAddress(c.to.toLowerCase()), data: c.data.toLowerCase() };
   });
 }

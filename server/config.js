@@ -11,14 +11,14 @@ export const isAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test
 export const NAME = 'NOTCH', TICKER = '$NOTCH';
 export const PORT = +(env.PORT || 8394);
 
-// Robinhood Chain, an Arbitrum layer 2 on Ethereum with ETH as gas
-export const CHAIN_ID = +(env.CHAIN_ID || 4663), MAINNET = CHAIN_ID === 4663;
-export const NETWORK = env.NETWORK || (MAINNET ? 'Robinhood Chain' : 'Local chain');
-/** One or more RPC addresses, comma separated: when one refuses, the next is asked. Both defaults are public and need no key. */
-export const RPC_URLS = (env.RPC_URL || 'https://rpc.mainnet.chain.robinhood.com,https://robinhood.rpc.pinax.network').split(',').map((s) => s.trim()).filter(Boolean);
+// Elysium, an Arbitrum chain that settles to HyperEVM, with HYPE as gas
+export const CHAIN_ID = +(env.CHAIN_ID || 99901), MAINNET = CHAIN_ID === 99901;
+export const NETWORK = env.NETWORK || (MAINNET ? 'Elysium' : 'Local chain');
+/** One or more RPC addresses, comma separated: when one refuses, the next is asked. The default is public and needs no key. */
+export const RPC_URLS = (env.RPC_URL || 'https://rpc.elysium.kinetiq.xyz').split(',').map((s) => s.trim()).filter(Boolean);
 /** The address browsers and wallets are given. Keep provider keys out of it. */
-export const PUBLIC_RPC = env.PUBLIC_RPC_URL || (MAINNET ? 'https://rpc.mainnet.chain.robinhood.com' : RPC_URLS[0]);
-export const EXPLORER = (env.EXPLORER ?? (MAINNET ? 'https://robinhoodchain.blockscout.com' : '')).replace(/\/$/, '');
+export const PUBLIC_RPC = env.PUBLIC_RPC_URL || (MAINNET ? 'https://rpc.elysium.kinetiq.xyz' : RPC_URLS[0]);
+export const EXPLORER = (env.EXPLORER ?? (MAINNET ? 'https://elysium.kinetiq.xyz/explorer' : '')).replace(/\/$/, '');
 
 // contract addresses: written by scripts/deploy.mjs, or given as environment variables
 const dep = readJson(path.join(ROOT, 'deployments', CHAIN_ID + '.json'));

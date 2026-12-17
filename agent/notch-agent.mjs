@@ -10,8 +10,8 @@
 //   node agent/notch-agent.mjs sell <market> <yes|no> <price in cents> <shares>
 //   node agent/notch-agent.mjs cancel <order id> [more ids]
 //   node agent/notch-agent.mjs redeem <market>
-//   node agent/notch-agent.mjs withdraw <usdg>             book balance -> the account
-//   node agent/notch-agent.mjs send <usdg> <0x address>    the account -> any address
+//   node agent/notch-agent.mjs withdraw <usdc>             book balance -> the account
+//   node agent/notch-agent.mjs send <usdc> <0x address>    the account -> any address
 //   node agent/notch-agent.mjs rotate                      install the next set of keys (done by itself when a set runs out)
 //
 // NOTCH_URL picks the server (default: the site in project.json), NOTCH_AGENT_FILE the key file.
@@ -50,7 +50,7 @@ export class Agent {
     return Q.unpack(s.trees[set]);
   }
   /** The contracts this account trades on: the ones published with this repository, or the ones seen when it was made. */
-  get contracts() { const d = own(`deployments/${this.state.chainId}.json`); return d.book && d.usdg ? { book: d.book, usdg: d.usdg } : this.state.contracts; }
+  get contracts() { const d = own(`deployments/${this.state.chainId}.json`); return d.book && d.usdc ? { book: d.book, usdc: d.usdc } : this.state.contracts; }
   /** Make the keys and the account. Nothing but the Merkle root leaves this machine. */
   async create(height = 8) {
     if (this.state) throw new Error('this key file already holds an account: ' + this.state.address);
@@ -88,13 +88,13 @@ export class Agent {
     return mine;
   }
   async order(action, market, side, price_cents, shares, fill_now_only = false) {
-    const b = await this.tool('build_order', { address: this.address, market: +market, side, action, price_cents: +price_cents, shares: +shares, fill_now_only }), { book, usdg } = this.contracts;
+    const b = await this.tool('build_order', { address: this.address, market: +market, side, action, price_cents: +price_cents, shares: +shares, fill_now_only }), { book, usdc } = this.contracts;
     const yes = side === 'yes', sell = action === 'sell', q = Math.round(+price_cents * 10), units = BigInt(Math.round(+shares * 1000)) * 1000n;
     const mine = [{ to: book, data: bookI.encodeFunctionData('place', [+market, yes !== sell, sell, yes ? q : 1000 - q, units, fill_now_only ? 1 : 0, 40]) }];
     if (b.transactions.length === 2) { // an approval comes first: for the book, and never more than the order can cost with a 2% fee, the most the contract allows
       const t = b.transactions[0], [spender, amount] = erc20I.decodeFunctionData('approve', t.data), most = (units * BigInt(q)) / 1000n + (units * BigInt(Math.min(q, 1000 - q)) * 200n) / 10_000_000n;
       if (sell || !same(spender, book) || amount > most) throw new Error('the server asked for an approval this order does not need; nothing was signed');
-      mine.unshift({ to: usdg, data: erc20I.encodeFunctionData('approve', [book, amount]) });
+      mine.unshift({ to: usdc, data: erc20I.encodeFunctionData('approve', [book, amount]) });
     }
     return { ...(await this.sign(this.agree(b.transactions, mine))), summary: b.summary };
   }
@@ -102,16 +102,16 @@ export class Agent {
   sell(market, side, price_cents, shares, now) { return this.order('sell', market, side, price_cents, shares, now); }
   cancel(ids) { ids = [...new Set(ids.map(Number))]; return this.sign([{ to: this.contracts.book, data: bookI.encodeFunctionData(ids.length === 1 ? 'cancel' : 'cancelMany', [ids.length === 1 ? ids[0] : ids]) }]); }
   redeem(market) { return this.sign([{ to: this.contracts.book, data: bookI.encodeFunctionData('redeem', [+market]) }]); }
-  withdraw(usdg) { return this.sign([{ to: this.contracts.book, data: bookI.encodeFunctionData('withdraw', [base(usdg)]) }]); }
-  /** Move USDG out of the account to any address. */
-  send(usdg, to) { return this.sign([{ to: this.contracts.usdg, data: erc20I.encodeFunctionData('transfer', [ethers.getAddress(to), base(usdg)]) }]); }
+  withdraw(usdc) { return this.sign([{ to: this.contracts.book, data: bookI.encodeFunctionData('withdraw', [base(usdc)]) }]); }
+  /** Move USDC out of the account to any address. */
+  send(usdc, to) { return this.sign([{ to: this.contracts.usdc, data: erc20I.encodeFunctionData('transfer', [ethers.getAddress(to), base(usdc)]) }]); }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const [cmd, ...a] = process.argv.slice(2), ag = new Agent(), need = () => { if (!ag.state) { console.error('No account yet. Run: node agent/notch-agent.mjs new'); process.exit(1); } };
   const show = (v) => console.log(JSON.stringify(v, null, 2));
   try {
-    if (cmd === 'new') { const r = await ag.create(); console.log(`Account ${r.address}\nKeys saved to ${ag.file}. Keep that file: it is the account.\nFund it by sending USDG on Robinhood Chain to the address above.`); }
+    if (cmd === 'new') { const r = await ag.create(); console.log(`Account ${r.address}\nKeys saved to ${ag.file}. Keep that file: it is the account.\nFund it by sending USDC on Elysium to the address above.`); }
     else if (cmd === 'markets') show(await ag.tool('search_markets', { query: a.join(' '), has_book: true, limit: 20 }));
     else if (cmd === 'status') { need(); show(await ag.status()); }
     else if (cmd === 'buy' || cmd === 'sell') { need(); show(await ag.order(cmd, a[0], a[1], a[2], a[3])); }

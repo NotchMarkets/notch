@@ -40,13 +40,13 @@ export async function keeperRun() {
   const now = Number(BigInt((await provider.send('eth_getBlockByNumber', ['latest', false])).timestamp)), bond = BigInt(fixed.bond); // chain time, the clock the oracle uses
   for (const [id, s] of chain.snaps) if (s.status === 1 || s.status === 2) open.add(id);
 
-  let usdg = 0n;
+  let usdc = 0n;
   if (keeper) {
     if ((await oracle.owed(keeper.address)) > 0n && (await act(keeper, 'collect', []))) note('collected returned bonds');
-    usdg = await erc20(fixed.usdg).balanceOf(keeper.address);
-    if (usdg >= bond && (await erc20(fixed.usdg).allowance(keeper.address, ORACLE)) < usdg) await keeper.call(erc20(fixed.usdg), 'approve', [ORACLE, ethers.MaxUint256]).catch((e) => note('approving bonds failed: ' + reason(e)));
+    usdc = await erc20(fixed.usdc).balanceOf(keeper.address);
+    if (usdc >= bond && (await erc20(fixed.usdc).allowance(keeper.address, ORACLE)) < usdc) await keeper.call(erc20(fixed.usdc), 'approve', [ORACLE, ethers.MaxUint256]).catch((e) => note('approving bonds failed: ' + reason(e)));
   }
-  const afford = (what) => { if (usdg >= bond) return true; complain('funds', `${what}, but the keeper holds ${Number(usdg) / 1e6} USDG and a bond is ${Number(bond) / 1e6}. Fund ${keeper.address}.`); return false; };
+  const afford = (what) => { if (usdc >= bond) return true; complain('funds', `${what}, but the keeper holds ${Number(usdc) / 1e6} USDC and a bond is ${Number(bond) / 1e6}. Fund ${keeper.address}.`); return false; };
 
   // ---- reports that are open, the oldest first: finalize the right ones, challenge the wrong ones, rule on the challenged ones
   const ids = [...open], reports = await readMany(ids.map((id) => [oracle, 'reports', [id]]));
@@ -68,7 +68,7 @@ export async function keeperRun() {
     if (now >= at + fixed.window) { complain('late' + id, `the report on outcome ${id} (${value / 1e6}) was not challenged in time; Hyperliquid says ${says}`); continue; }
     if (!keeper || reporter === keeper.address || (!t && now < at + GRACE)) continue;
     // challenge with Hyperliquid's value, or with any other value when Hyperliquid has not settled it at all
-    if (afford(`outcome ${id} has a wrong report`) && (await act(keeper, 'challenge', [id, t ? t.value : value === 500_000 ? 0 : 500_000]))) { usdg -= bond; note(`challenged the report on outcome ${id}: it says ${value / 1e6}, Hyperliquid says ${says}`); }
+    if (afford(`outcome ${id} has a wrong report`) && (await act(keeper, 'challenge', [id, t ? t.value : value === 500_000 ? 0 : 500_000]))) { usdc -= bond; note(`challenged the report on outcome ${id}: it says ${value / 1e6}, Hyperliquid says ${says}`); }
   }
 
   // ---- results nobody has reported: only markets that hold money here, the largest first
@@ -82,9 +82,9 @@ export async function keeperRun() {
     const t = await truth(id); if (!t) continue;
     if (Number((await oracle.reports(id))[0]) !== 0) { open.add(id); continue; }
     // keep one bond free for a challenge, unless one bond is all there is
-    if (usdg < 2n * bond && open.size) { complain('reserve', `holding back results: ${Number(usdg) / 1e6} USDG left and one bond is kept for a challenge. Fund ${keeper.address}.`); break; }
+    if (usdc < 2n * bond && open.size) { complain('reserve', `holding back results: ${Number(usdc) / 1e6} USDC left and one bond is kept for a challenge. Fund ${keeper.address}.`); break; }
     if (!afford(`outcome ${id} is ready to report`)) break;
-    if (await act(keeper, 'report', [id, t.value])) { usdg -= bond; open.add(id); note(`reported outcome ${id} = ${t.value / 1e6} (${t.details || 'settled on Hyperliquid'})`); }
+    if (await act(keeper, 'report', [id, t.value])) { usdc -= bond; open.add(id); note(`reported outcome ${id} = ${t.value / 1e6} (${t.details || 'settled on Hyperliquid'})`); }
   }
   return acted;
 }

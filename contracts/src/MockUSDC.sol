@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
-/// @dev Local-chain stand-in for USDG, used only by the test suite and `npm run dev`.
-contract MockUSDG {
-    string public constant name = "Global Dollar";
-    string public constant symbol = "USDG";
+/// @dev Local-chain stand-in for USDC, used only by the test suite and `npm run dev`.
+contract MockUSDC {
+    string public constant name = "USD Coin";
+    string public constant symbol = "USDC";
     uint8 public constant decimals = 6;
     uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;

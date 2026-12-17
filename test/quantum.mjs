@@ -12,7 +12,7 @@ try {
   ok(ethers.isAddress(cfg.qfactory), 'the server names the account factory');
   const provider = new ethers.JsonRpcProvider(cfg.rpcUrl, cfg.chainId, { staticNetwork: true, cacheTimeout: -1, pollingInterval: 250 });
   const courier = new ethers.NonceManager(new ethers.Wallet(cfg.devKey, provider)), eoa = await courier.getAddress();
-  const factory = new ethers.Contract(cfg.qfactory, QFACTORY_ABI, courier), usdg = new ethers.Contract(cfg.usdg, ERC20_ABI, courier);
+  const factory = new ethers.Contract(cfg.qfactory, QFACTORY_ABI, courier), usdc = new ethers.Contract(cfg.usdc, ERC20_ABI, courier);
   const bookI = new ethers.Interface(BOOK_ABI), ercI = new ethers.Interface(ERC20_ABI), accI = new ethers.Interface(ACCOUNT_ABI);
 
   // the account: its address is fixed by its first key set
@@ -24,7 +24,7 @@ try {
   ok((await provider.getCode(addr)) === code, 'opening it a second time changes nothing');
   const acct = new ethers.Contract(addr, ACCOUNT_ABI, courier);
   ok((await acct.root()) === root && Number(await acct.keysLeft()) === 16, 'it holds the root and sixteen keys');
-  await (await usdg.transfer(addr, 1000_000000n)).wait();
+  await (await usdc.transfer(addr, 1000_000000n)).wait();
 
   const sign = (i, calls, s = seed) => Q.sign(s, epoch, i, Q.digest(cfg.chainId, addr, epoch, i, calls));
   const run = async (calls, opt = {}) => {
@@ -35,11 +35,11 @@ try {
     return { ok: ev.args.ok, gas: Number(rc.gasUsed), index: Number(ev.args.index) };
   };
   const refused = async (calls, i, sig) => { const r = await fails(() => acct.execute.staticCall(calls, i, sig, Q.path(levels, i), GAS)); return r; };
-  const pay = (to, v) => [{ to: cfg.usdg, data: ercI.encodeFunctionData('transfer', [to, v]) }];
+  const pay = (to, v) => [{ to: cfg.usdc, data: ercI.encodeFunctionData('transfer', [to, v]) }];
 
   // one signature: approve the book and buy 100 of side 0 at the best offer
   const cost = (100_000000n * BigInt(market.ask)) / 1000n, fee = (100_000000n * BigInt(Math.min(market.ask, 1000 - market.ask)) * BigInt(cfg.feeBps)) / 10_000_000n;
-  const buy = await run([{ to: cfg.usdg, data: ercI.encodeFunctionData('approve', [cfg.book, cost + fee]) }, { to: cfg.book, data: bookI.encodeFunctionData('place', [market.id, true, false, market.ask, 100_000000n, 1, 40]) }]);
+  const buy = await run([{ to: cfg.usdc, data: ercI.encodeFunctionData('approve', [cfg.book, cost + fee]) }, { to: cfg.book, data: bookI.encodeFunctionData('place', [market.id, true, false, market.ask, 100_000000n, 1, 40]) }]);
   ok(buy.ok && buy.index === 0 && buy.gas < 1_500_000, `the account bought on the book (gas ${buy.gas})`);
   let a = await get('/api/account/' + addr), pos = a.positions.find((p) => p.id === market.id);
   ok(pos && pos.side0 === '100000000', 'the account holds 100 shares');
@@ -56,8 +56,8 @@ try {
   ok(Number(await acct.next()) === 1, 'and none of it spent a key');
 
   // a batch that fails spends its key and moves nothing
-  const before = await usdg.balanceOf(addr), fail = await run(pay(eoa, 10n ** 12n));
-  ok(!fail.ok && fail.index === 1 && (await usdg.balanceOf(addr)) === before && Number(await acct.next()) === 2, 'a failed batch spends the key and nothing else');
+  const before = await usdc.balanceOf(addr), fail = await run(pay(eoa, 10n ** 12n));
+  ok(!fail.ok && fail.index === 1 && (await usdc.balanceOf(addr)) === before && Number(await acct.next()) === 2, 'a failed batch spends the key and nothing else');
 
   // a signature that went missing: sign the next batch with a later key, and the missing one dies with the keys in between
   const lost = pay(eoa, 500_000000n), lostSig = sign(2, lost), later = await run(pay(eoa, 1_000000n), { key: 4 });
@@ -67,8 +67,8 @@ try {
   // sell, withdraw from the book, send the dollars out
   const sell = await run([{ to: cfg.book, data: bookI.encodeFunctionData('place', [market.id, false, true, 1, 100_000000n, 1, 40]) }]); ok(sell.ok, 'the account sold its shares');
   a = await get('/api/account/' + addr); ok(!a.positions.length && BigInt(a.cash) > 0n, 'the proceeds are in its book balance');
-  const had = await usdg.balanceOf(addr), out = await run([{ to: cfg.book, data: bookI.encodeFunctionData('withdraw', [BigInt(a.cash)]) }, ...pay(eoa, 50_000000n)]);
-  ok(out.ok && (await usdg.balanceOf(addr)) === had + BigInt(a.cash) - 50_000000n, 'withdrawn from the book and 50 USDG sent out');
+  const had = await usdc.balanceOf(addr), out = await run([{ to: cfg.book, data: bookI.encodeFunctionData('withdraw', [BigInt(a.cash)]) }, ...pay(eoa, 50_000000n)]);
+  ok(out.ok && (await usdc.balanceOf(addr)) === had + BigInt(a.cash) - 50_000000n, 'withdrawn from the book and 50 USDC sent out');
 
   // go to the last key: it can only install a new set
   ok((await run(pay(eoa, 1_000000n), { key: 14 })).ok && Number(await acct.keysLeft()) === 1, 'one key left');

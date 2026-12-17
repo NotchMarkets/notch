@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agents · NOTCH</title>
 <meta name="description" content="One MCP address gives any AI agent NOTCH's markets, both order books and every gap between them, and answers with unsigned transactions the agent signs itself.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#040604"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 <style>
 .ag{display:grid;grid-template-columns:350px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
@@ -29,7 +29,7 @@ textarea.code{min-height:150px;resize:vertical}#out{max-height:460px;min-height:
       <div class="panel" id="txP" hidden><div class="hd"><span>Unsigned transactions</span><span id="txN"></span></div><div class="mini txs" id="txs"></div><div class="pad" style="padding-top:0"><button class="btn solid wide" id="sign">Connect a wallet to sign</button><p class="dim" id="txH" style="margin-top:12px;font-size:15px">An agent does this step with its own key. Here your wallet stands in for it.</p></div></div>
     </div>
   </div>
-  <div class="panel pad" style="margin-top:14px" id="kit"><h3>An agent without a wallet</h3><p>An agent needs neither a wallet nor ETH. The kit in the repository opens a <a href="/quantum" style="color:var(--g2);text-decoration:underline">quantum-safe account</a>, keeps its one-time keys on the agent's own machine, checks every transaction it is offered and signs it there. NOTCH's relay pays the gas and cannot change what was signed. All the account needs is USDG.</p><pre class="code" id="sh"></pre></div>
+  <div class="panel pad" style="margin-top:14px" id="kit"><h3>An agent without a wallet</h3><p>An agent needs neither a wallet nor HYPE. The kit in the repository opens a <a href="/quantum" style="color:var(--g2);text-decoration:underline">quantum-safe account</a>, keeps its one-time keys on the agent's own machine, checks every transaction it is offered and signs it there. NOTCH's relay pays the gas and cannot change what was signed. All the account needs is USDC.</p><pre class="code" id="sh"></pre></div>
 </main>
 <script type="module">
 import { chrome, APP, $, put, esc, copy, wallet, connect, send, toast, short, config } from '/common.js';
@@ -45,7 +45,7 @@ function starting(name) {
   const who = wallet.account || NOBODY, m = seed, q = cfg.chainId && stored(cfg.chainId);
   return { search_markets: { has_book: true, limit: 5 }, get_market: { market: m ? m.id : 0 }, get_edge: { limit: 5 }, get_account: { address: who }, get_quantum_account: { address: q ? q.address : who },
     build_order: { address: who, market: m ? m.id : 0, side: 'yes', action: 'buy', price_cents: m && m.best_offer_cents ? m.best_offer_cents : 50, shares: 100 },
-    build_cancel: { order_ids: [1] }, build_redeem: { market: m ? m.id : 0 }, build_withdraw: { amount_usdg: 10 }, create_quantum_account: { root: '0x…', height: 8 }, relay_quantum_calls: { account: q ? q.address : '0x…', index: 0, calls: [], sig: [], path: [] } }[name] || {};
+    build_cancel: { order_ids: [1] }, build_redeem: { market: m ? m.id : 0 }, build_withdraw: { amount_usdc: 10 }, create_quantum_account: { root: '0x…', height: 8 }, relay_quantum_calls: { account: q ? q.address : '0x…', index: 0, calls: [], sig: [], path: [] } }[name] || {};
 }
 function pick(name) { const t = tools.find((x) => x.name === name); if (!t) return; cur = name; $('cName').textContent = name; $('cWhat').textContent = t.description; $('args').value = JSON.stringify(starting(name), null, 2); const keys = kind(name) === 'sends'; $('run').disabled = keys; $('hint').textContent = keys ? 'This one needs one-time keys. The kit below makes them and calls it.' : ''; list(); }
 function list() {

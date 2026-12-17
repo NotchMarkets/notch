@@ -28,7 +28,7 @@ contract MirrorOracle {
     uint32 public constant ONE = 1_000_000;
     uint32 public constant HALF = 500_000;
 
-    IERC20O public immutable token; // bond currency (USDG)
+    IERC20O public immutable token; // bond currency (USDC)
     uint256 public immutable bond; // per report and per challenge
     uint256 public immutable window; // seconds a report can be challenged
     uint256 public immutable ruling; // seconds the arbiter has to rule on a challenge

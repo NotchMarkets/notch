@@ -35,11 +35,11 @@ const provider = new ethers.JsonRpcProvider(anvil.url, 31337, { staticNetwork: t
 const hd = (i) => ethers.HDNodeWallet.fromPhrase('test test test test test test test test test test test junk', undefined, `m/44'/60'/0'/0/${i}`);
 const [deployer, alice, bob, sink, keeper, arb, mallory] = [0, 1, 2, 3, 4, 5, 6].map((i) => new ethers.NonceManager(hd(i).connect(provider)));
 const addr = Object.fromEntries(await Promise.all(Object.entries({ alice, bob, sink, keeper, arb, mallory }).map(async ([k, v]) => [k, await v.getAddress()])));
-const d = await deployAll(deployer, { usdg: null, arbiter: addr.arb, sink: addr.sink, window: 60, ruling: 600 });
-const usdg = new ethers.Contract(d.usdg, [...ERC20_ABI, 'function mint(address,uint256)'], deployer), book = new ethers.Contract(d.book, BOOK_ABI, provider), oracle = new ethers.Contract(d.oracle, ORACLE_ABI, provider);
+const d = await deployAll(deployer, { usdc: null, arbiter: addr.arb, sink: addr.sink, window: 60, ruling: 600 });
+const usdc = new ethers.Contract(d.usdc, [...ERC20_ABI, 'function mint(address,uint256)'], deployer), book = new ethers.Contract(d.book, BOOK_ABI, provider), oracle = new ethers.Contract(d.oracle, ORACLE_ABI, provider);
 const tx = async (p) => (await p).wait();
-for (const w of [alice, bob, keeper, mallory]) { await tx(usdg.mint(await w.getAddress(), 10_000n * U)); await tx(usdg.connect(w).approve(d.book, ethers.MaxUint256)); await tx(usdg.connect(w).approve(d.oracle, ethers.MaxUint256)); }
-const bal = (who) => usdg.balanceOf(who), reverts = async (signer, call, why) => { try { await (await call(signer)).wait(); return false; } catch (e) { signer.reset(); return (e.reason || e.shortMessage || e.message || '').includes(why); } }; // reset: a refused call must not use up a nonce
+for (const w of [alice, bob, keeper, mallory]) { await tx(usdc.mint(await w.getAddress(), 10_000n * U)); await tx(usdc.connect(w).approve(d.book, ethers.MaxUint256)); await tx(usdc.connect(w).approve(d.oracle, ethers.MaxUint256)); }
+const bal = (who) => usdc.balanceOf(who), reverts = async (signer, call, why) => { try { await (await call(signer)).wait(); return false; } catch (e) { signer.reset(); return (e.reason || e.shortMessage || e.message || '').includes(why); } }; // reset: a refused call must not use up a nonce
 const forward = async (sec) => { await provider.send('evm_increaseTime', [sec]); await provider.send('evm_mine', []); };
 const solvent = async () => (await bal(d.book)) === (await book.totalCash()) + (await book.totalBacking()) + (await book.totalLocked());
 
@@ -52,7 +52,7 @@ const raw = (p) => new Promise((r) => http.get({ host: '127.0.0.1', port: PORT, 
 
 // 1. config and catalog
 let r = await get('/api/config');
-ok(r.status === 200 && r.body.book === d.book && r.body.oracle === d.oracle && r.body.usdg === d.usdg && r.body.feeBps === 100 && r.body.bond === String(BOND) && r.body.window === 60 && r.body.arbiter === addr.arb && r.body.sink === addr.sink && !r.body.devKey && r.body.gas === 'ETH' && r.body.qfactory === d.qfactory && r.body.x === 'https://x.com/example', 'config');
+ok(r.status === 200 && r.body.book === d.book && r.body.oracle === d.oracle && r.body.usdc === d.usdc && r.body.feeBps === 100 && r.body.bond === String(BOND) && r.body.window === 60 && r.body.arbiter === addr.arb && r.body.sink === addr.sink && !r.body.devKey && r.body.gas === 'HYPE' && r.body.qfactory === d.qfactory && r.body.x === 'https://x.com/example', 'config');
 r = await waitFor(async () => { const x = await get('/api/markets'); return x.body.groups?.length === 4 && x.body.groups[0].outcomes[0].hl !== null ? x : null; }, 'markets');
 const g101 = r.body.groups.find((g) => g.outcomes[0].id === 101), g102 = r.body.groups.find((g) => g.outcomes[0].id === 102);
 ok(g101.title === 'BTC at or above 50,101 on Dec 31, 2030 00:00 UTC?' && g101.outcomes[0].hl === 0.6 && g101.outcomes[0].sides.join() === 'Yes,No' && g101.outcomes[0].bid === 0, 'binary market mirrored');
@@ -102,7 +102,7 @@ ok(r.body.value === 1_000_000 && !r.body.live && r.body.title === 'BTC at or abo
 r = await get('/api/markets'); ok(r.body.groups.length === 3 && r.body.settled.length === 1 && r.body.settled[0].outcomes[0].id === 101, 'moved to the settled list');
 await tx(book.connect(alice).redeem(101)); await tx(book.connect(bob).redeem(101));
 const openIds = [...(await book.ordersOf(addr.alice))]; ok(openIds.length === 1, 'one order still resting'); await tx(book.connect(alice).cancelMany(openIds));
-ok((await book.cash(addr.alice)) === 2_800_000n + 6n * U && (await book.cash(addr.bob)) === 4n * U, 'Yes paid 1 USDG a share, No paid nothing, and the resting order (paid from the book balance) came back in full');
+ok((await book.cash(addr.alice)) === 2_800_000n + 6n * U && (await book.cash(addr.bob)) === 4n * U, 'Yes paid 1 USDC a share, No paid nothing, and the resting order (paid from the book balance) came back in full');
 await tx(book.connect(alice).withdraw(await book.cash(addr.alice))); await tx(book.connect(bob).withdraw(await book.cash(addr.bob)));
 ok((await book.totalBacking()) === 0n && (await book.totalLocked()) === 0n && (await book.totalCash()) === (await book.cash(addr.sink)) && (await solvent()), 'market fully paid out');
 const fees1 = await book.cash(addr.sink);
@@ -174,7 +174,8 @@ for (const p of pages) {
   r = await get(p); const csp = r.headers.get('content-security-policy') || ''; ok(!/__[A-Z]+__/.test(r.body) && r.headers.get('x-frame-options') === 'DENY' && /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe/.test(csp), 'no placeholder left and only our own scripts may run on ' + p);
   ok(!/<[a-z][^>]*\son[a-z]+=/i.test(r.body) && !/(src|href)="https?:\/\/[^"]*\.(js|css|woff2?)/i.test(r.body), 'no inline handler and nothing loaded from elsewhere on ' + p);
 }
-r = await get('/'); ok(r.body.includes(`property="og:image" content="http://127.0.0.1:${PORT}/og.png"`), 'the share image has a full address');
+const { SITE } = await import('../server/config.js'); // project.json's site when one is set, else the address the request came to
+r = await get('/'); ok(r.body.includes(`property="og:image" content="${SITE || `http://127.0.0.1:${PORT}`}/og.png"`), 'the share image has a full address');
 for (const p of ['/../server/index.js', '/..%2fserver%2findex.js', '/%2e%2e/package.json', '/..%5cpackage.json', '/vendor', '/%', '/../client/../package.json', '//etc/passwd']) ok([403, 404].includes(await raw(p)), 'nothing outside the client folder: ' + p);
 r = await get('/missing-page'); ok(r.status === 404 && /<html/i.test(r.body), '404 page');
 r = await get('/markets/'); ok(r.status === 200, 'a trailing slash is forgiven');
@@ -185,19 +186,19 @@ r = await get('/api/relay', { method: 'POST', body: 'x'.repeat(50_000) }); ok(r.
 r = await get('/api/gas'); ok(/^\d+$/.test(r.body.wei), 'gas price');
 
 // 9. one key asked to send several times at once keeps its transactions in order, and a refused one leaves no gap
-const { Sender } = await import('../server/chain.js'), se = new Sender(hd(7).privateKey); await tx(usdg.mint(se.address, 100n * U));
-const pay = (v) => se.send(d.usdg, usdg.interface.encodeFunctionData('transfer', [addr.sink, v])), s0 = await bal(addr.sink);
+const { Sender } = await import('../server/chain.js'), se = new Sender(hd(7).privateKey); await tx(usdc.mint(se.address, 100n * U));
+const pay = (v) => se.send(d.usdc, usdc.interface.encodeFunctionData('transfer', [addr.sink, v])), s0 = await bal(addr.sink);
 const runs = await Promise.allSettled([pay(U), pay(1_000n * U), pay(2n * U), pay(3n * U)]);
 ok(runs.map((x) => x.status).join() === 'fulfilled,rejected,fulfilled,fulfilled', 'the one that cannot pay is refused'); for (const x of runs) if (x.value) await x.value.wait();
 ok((await bal(addr.sink)) === s0 + 6n * U && (await provider.getTransactionCount(se.address)) === 3, 'the others land in order');
 
 // 10. the quoter: it follows the price, keeps to the number of markets it was given and leaves no old quote behind
 const { startQuoter } = await import('../scripts/quoter.mjs'), qp = new ethers.JsonRpcProvider(anvil.url, 31337, { staticNetwork: true, cacheTimeout: -1, pollingInterval: 50 }), qw = new ethers.NonceManager(hd(8).connect(qp)), qa = await qw.getAddress();
-await tx(usdg.mint(qa, 1_000n * U));
+await tx(usdc.mint(qa, 1_000n * U));
 const M = new Map([[201, 0.4], [202, 0.6], [203, 0.7]]), answer = async ({ type }) => (type === 'outcomeMeta' ? { outcomes: [...M.keys()].map((outcome) => ({ outcome })) } : Object.fromEntries([...M].map(([id, m]) => ['#' + id * 10, String(m)])));
 const quotes = async () => { const out = {}; for (const id of await book.ordersOf(qa)) { const o = await book.orders(id); (out[Number(o.market)] ??= []).push([o.isBid ? 'bid' : 'ask', Number(o.price), Number(id)]); } return out; };
 const prices = (x) => Object.entries(x).map(([m, os]) => m + ':' + os.map(([s, p]) => s + p).sort().join('/')).join(' ');
-const bot = await startQuoter({ signer: qw, bookAddr: d.book, usdgAddr: d.usdg, hl: answer, markets: 2, size: 10n, spread: 20, everyMs: 1e9 });
+const bot = await startQuoter({ signer: qw, bookAddr: d.book, usdcAddr: d.usdc, hl: answer, markets: 2, size: 10n, spread: 20, everyMs: 1e9 });
 const q1 = await quotes(); ok(prices(q1) === '202:ask620/bid580 203:ask720/bid680', 'two markets asked for, two quoted, both sides around the price: ' + prices(q1));
 M.set(203, 0.75); await bot.round(); const q2 = await quotes();
 ok(prices(q2) === '202:ask620/bid580 203:ask770/bid730' && q2[202].map(([, , id]) => id).sort().join() === q1[202].map(([, , id]) => id).sort().join(), 'a price that moved is quoted again, one that did not keeps its place in the queue');

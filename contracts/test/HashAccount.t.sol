@@ -3,7 +3,7 @@ pragma solidity 0.8.24;
 
 import {HashAccount, HashAccountFactory} from "../src/HashAccount.sol";
 import {MirrorOracle} from "../src/MirrorOracle.sol";
-import {MockUSDG} from "../src/MockUSDG.sol";
+import {MockUSDC} from "../src/MockUSDC.sol";
 import {OutcomeBook} from "../src/OutcomeBook.sol";
 
 /// A signer written the slow, obvious way, to check the verifier in the contract against.
@@ -59,7 +59,7 @@ contract Keys {
 contract HashAccountTest {
     Keys k = new Keys();
     HashAccountFactory f = new HashAccountFactory();
-    MockUSDG usdg = new MockUSDG();
+    MockUSDC usdc = new MockUSDC();
     bytes32 constant SEED = keccak256("seed one");
     uint32 constant H = 2; // four keys: three to spend, the last to rotate
     HashAccount a;
@@ -69,12 +69,12 @@ contract HashAccountTest {
         address want = f.addressOf(root, H);
         a = HashAccount(f.create(root, H));
         require(address(a) == want, "address is predictable");
-        usdg.mint(address(a), 1000e6);
+        usdc.mint(address(a), 1000e6);
     }
 
     function _pay(address to, uint256 amt) internal view returns (HashAccount.Call[] memory calls) {
         calls = new HashAccount.Call[](1);
-        calls[0] = HashAccount.Call(address(usdg), abi.encodeCall(usdg.transfer, (to, amt)));
+        calls[0] = HashAccount.Call(address(usdc), abi.encodeCall(usdc.transfer, (to, amt)));
     }
 
     function _send(HashAccount.Call[] memory calls, bytes32 seed, uint32 epoch, uint32 h) internal returns (bool) {
@@ -102,7 +102,7 @@ contract HashAccountTest {
         (, bytes32[] memory p3) = k.tree(SEED, 0, H, 3);
         bytes32[67] memory sig3 = k.sign(SEED, 0, 3, a.digest(3, calls));
         try a.execute(calls, 3, sig3, p3) { revert("the last key paid"); } catch {}
-        require(usdg.balanceOf(address(0xBAD)) == 0 && a.next() == 2, "nothing else moved");
+        require(usdc.balanceOf(address(0xBAD)) == 0 && a.next() == 2, "nothing else moved");
     }
 
     function testOpeningTwiceReturnsTheSameAccount() public {
@@ -115,7 +115,7 @@ contract HashAccountTest {
 
     function testSignedBatchRuns() public {
         require(_send(_pay(address(0xBEEF), 100e6), SEED, 0, H), "ran");
-        require(usdg.balanceOf(address(0xBEEF)) == 100e6 && a.next() == 1 && a.keysLeft() == 3, "paid once, one key spent");
+        require(usdc.balanceOf(address(0xBEEF)) == 100e6 && a.next() == 1 && a.keysLeft() == 3, "paid once, one key spent");
     }
 
     function testWrongKeyIsRefused() public {
@@ -123,7 +123,7 @@ contract HashAccountTest {
         (, bytes32[] memory path) = k.tree(SEED, 0, H, 0);
         bytes32[67] memory sig = k.sign(keccak256("someone else"), 0, 0, a.digest(0, calls));
         try a.execute(calls, 0, sig, path) { revert("accepted a foreign key"); } catch {}
-        require(a.next() == 0 && usdg.balanceOf(address(a)) == 1000e6, "nothing moved");
+        require(a.next() == 0 && usdc.balanceOf(address(a)) == 1000e6, "nothing moved");
     }
 
     function testSignatureDoesNotCoverAnotherBatch() public {
@@ -140,12 +140,12 @@ contract HashAccountTest {
         bytes32[67] memory sig = k.sign(SEED, 0, 0, a.digest(0, calls));
         a.execute(calls, 0, sig, path);
         try a.execute(calls, 0, sig, path) { revert("replayed"); } catch {}
-        require(usdg.balanceOf(address(0xBEEF)) == 100e6, "paid once");
+        require(usdc.balanceOf(address(0xBEEF)) == 100e6, "paid once");
     }
 
     function testBrokenBatchStillSpendsTheKey() public {
         require(!_send(_pay(address(0xBEEF), 5000e6), SEED, 0, H), "the transfer fails");
-        require(a.next() == 1 && usdg.balanceOf(address(a)) == 1000e6, "key spent, funds untouched");
+        require(a.next() == 1 && usdc.balanceOf(address(a)) == 1000e6, "key spent, funds untouched");
         require(_send(_pay(address(0xBEEF), 10e6), SEED, 0, H), "the next key works");
     }
 
@@ -156,26 +156,26 @@ contract HashAccountTest {
         (, bytes32[] memory path) = k.tree(SEED, 0, H, 0);
         bytes memory data = abi.encodeCall(a.execute, (calls, 0, k.sign(SEED, 0, 0, a.digest(0, calls)), path));
         (bool sent,) = address(a).call{gas: gasLimit}(data);
-        require(a.next() == (sent ? 1 : 0) && usdg.balanceOf(address(0xBEEF)) == (sent ? 100e6 : 0), "half a batch");
+        require(a.next() == (sent ? 1 : 0) && usdc.balanceOf(address(0xBEEF)) == (sent ? 100e6 : 0), "half a batch");
         if (!sent) a.execute(calls, 0, k.sign(SEED, 0, 0, a.digest(0, calls)), path);
-        require(a.next() == 1 && usdg.balanceOf(address(0xBEEF)) == 100e6, "the same signature works with enough gas");
+        require(a.next() == 1 && usdc.balanceOf(address(0xBEEF)) == 100e6, "the same signature works with enough gas");
     }
 
     /// the same for what people sign most: an approval and an order that trades, three contracts deep
     function testFuzzNoGasLimitWastesAnOrder(uint256 gasLimit) public {
         gasLimit = 200_000 + gasLimit % 1_300_000;
-        MirrorOracle oracle = new MirrorOracle(address(usdg), 10e6, 7200, 3 days, address(this), address(0xFEE));
-        OutcomeBook book = new OutcomeBook(address(usdg), address(oracle), address(0xFEE), 100);
-        usdg.mint(address(this), 100e6);
-        usdg.approve(address(book), 100e6);
+        MirrorOracle oracle = new MirrorOracle(address(usdc), 10e6, 7200, 3 days, address(this), address(0xFEE));
+        OutcomeBook book = new OutcomeBook(address(usdc), address(oracle), address(0xFEE), 100);
+        usdc.mint(address(this), 100e6);
+        usdc.approve(address(book), 100e6);
         for (uint16 p = 600; p < 604; p++) book.place(7, false, false, p, 5e6, 0, 40);
         HashAccount.Call[] memory calls = new HashAccount.Call[](2);
-        calls[0] = HashAccount.Call(address(usdg), abi.encodeCall(usdg.approve, (address(book), 100e6)));
+        calls[0] = HashAccount.Call(address(usdc), abi.encodeCall(usdc.approve, (address(book), 100e6)));
         calls[1] = HashAccount.Call(address(book), abi.encodeCall(book.place, (7, true, false, 650, 20e6, 0, 40)));
         (, bytes32[] memory path) = k.tree(SEED, 0, H, 0);
         (bool sent,) = address(a).call{gas: gasLimit}(abi.encodeCall(a.execute, (calls, 0, k.sign(SEED, 0, 0, a.digest(0, calls)), path)));
         require(a.next() == (sent ? 1 : 0) && book.sharesOf(7, 0, address(a)) == (sent ? 20e6 : 0), "half an order");
-        require(usdg.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "solvent");
+        require(usdc.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "solvent");
     }
 
     function testRunAndRotateAreClosedToOutsiders() public {
@@ -208,7 +208,7 @@ contract HashAccountTest {
     function testFuzzVerifierMatchesSigner(bytes32 seed, uint96 amt) public {
         (bytes32 root,) = k.tree(seed, 0, 1, 0);
         HashAccount b = new HashAccount(root, 1);
-        usdg.mint(address(b), amt);
+        usdc.mint(address(b), amt);
         HashAccount.Call[] memory calls = _pay(address(0xCAFE), amt);
         (, bytes32[] memory path) = k.tree(seed, 0, 1, 0);
         require(b.execute(calls, 0, k.sign(seed, 0, 0, b.digest(0, calls)), path), "verifies");

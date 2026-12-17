@@ -3,7 +3,7 @@ pragma solidity 0.8.24;
 
 import "../src/OutcomeBook.sol";
 import "../src/MirrorOracle.sol";
-import "../src/MockUSDG.sol";
+import "../src/MockUSDC.sol";
 
 interface Vm {
     function prank(address) external;
@@ -16,7 +16,7 @@ interface Vm {
 
 contract OutcomeBookTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
-    MockUSDG usdg;
+    MockUSDC usdc;
     MirrorOracle oracle;
     OutcomeBook book;
     address constant ARB = address(0xA4B);
@@ -27,19 +27,19 @@ contract OutcomeBookTest {
     address constant D = address(0xDA7E);
     uint64 constant M = 593_99; // a Hyperliquid outcome id
     uint64 constant S = 1_000_000; // one share
-    uint256 constant U = 1_000_000; // one USDG
+    uint256 constant U = 1_000_000; // one USDC
     uint256 constant BOND = 10 * U;
 
     function setUp() public {
-        usdg = new MockUSDG();
-        oracle = new MirrorOracle(address(usdg), BOND, 2 hours, 3 days, ARB, SINK);
-        book = new OutcomeBook(address(usdg), address(oracle), SINK, 100);
+        usdc = new MockUSDC();
+        oracle = new MirrorOracle(address(usdc), BOND, 2 hours, 3 days, ARB, SINK);
+        book = new OutcomeBook(address(usdc), address(oracle), SINK, 100);
         address[4] memory who = [A, B, C, D];
         for (uint256 i = 0; i < 4; i++) {
-            usdg.mint(who[i], 1_000_000 * U);
+            usdc.mint(who[i], 1_000_000 * U);
             vm.startPrank(who[i]);
-            usdg.approve(address(book), type(uint256).max);
-            usdg.approve(address(oracle), type(uint256).max);
+            usdc.approve(address(book), type(uint256).max);
+            usdc.approve(address(oracle), type(uint256).max);
             vm.stopPrank();
         }
     }
@@ -51,7 +51,7 @@ contract OutcomeBookTest {
     }
 
     function solvent() internal view {
-        require(usdg.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "book is not solvent");
+        require(usdc.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "book is not solvent");
         (uint16 bid, uint16 ask) = book.best(M);
         require(bid == 0 || ask == 0 || bid < ask, "book is crossed");
     }
@@ -69,15 +69,15 @@ contract OutcomeBookTest {
 
     // ---- the four ways two orders meet
     function testTwoBuyersMintAPair() public {
-        uint256 a0 = usdg.balanceOf(A);
-        uint256 b0 = usdg.balanceOf(B);
+        uint256 a0 = usdc.balanceOf(A);
+        uint256 b0 = usdc.balanceOf(B);
         (uint64 id,) = place(A, true, false, 600, 10 * S); // A bids 0.60 for side 0
-        require(id == 1 && usdg.balanceOf(A) == a0 - 6 * U && book.totalLocked() == 6 * U, "bid locked");
+        require(id == 1 && usdc.balanceOf(A) == a0 - 6 * U && book.totalLocked() == 6 * U, "bid locked");
         (, uint64 filled) = place(B, false, false, 600, 10 * S); // B buys side 1 at 0.40
         require(filled == 10 * S, "filled");
         require(sh(A, 0) == 10 * S && sh(B, 1) == 10 * S && sh(A, 1) == 0 && sh(B, 0) == 0, "shares");
         // fee: 1% of min(0.6, 0.4) per share = 0.004 * 10
-        require(usdg.balanceOf(B) == b0 - 4 * U - 40_000, "taker paid cost and fee");
+        require(usdc.balanceOf(B) == b0 - 4 * U - 40_000, "taker paid cost and fee");
         require(book.cash(SINK) == 40_000 && book.totalBacking() == 10 * U && book.totalLocked() == 0, "accounting");
         (uint128 backing, uint128 volume, uint64 trades, uint16 last, bool listed) = book.markets(M);
         require(backing == 10 * U && volume == 4 * U && trades == 1 && last == 600 && listed, "market");
@@ -89,12 +89,12 @@ contract OutcomeBookTest {
         vm.prank(A);
         book.split(M, 20 * S);
         place(A, false, true, 700, 20 * S); // A offers side 0 at 0.70
-        uint256 b0 = usdg.balanceOf(B);
+        uint256 b0 = usdc.balanceOf(B);
         (, uint64 filled) = place(B, true, false, 750, 5 * S); // B lifts, trades at the resting 0.70
         require(filled == 5 * S && sh(B, 0) == 5 * S, "bought");
-        require(usdg.balanceOf(B) == b0 - 3_500_000 - 15_000, "paid 0.70 plus fee on 0.30");
+        require(usdc.balanceOf(B) == b0 - 3_500_000 - 15_000, "paid 0.70 plus fee on 0.30");
         require(book.cash(A) == 3_500_000, "maker credited");
-        // and the mirror image: side 1 for sale, bought with USDG
+        // and the mirror image: side 1 for sale, bought with USDC
         place(A, true, true, 300, 20 * S); // A sells side 1 at 0.70 (a bid for side 0 at 0.30)
         (, filled) = place(C, false, false, 300, 4 * S); // C buys side 1 at 0.70
         require(filled == 4 * S && sh(C, 1) == 4 * S && book.cash(A) == 3_500_000 + 2_800_000, "side 1 sold");
@@ -117,11 +117,11 @@ contract OutcomeBookTest {
         place(A, false, false, 620, 3 * S);
         place(B, false, false, 600, 3 * S);
         place(C, false, false, 600, 3 * S);
-        uint256 d0 = usdg.balanceOf(D);
+        uint256 d0 = usdc.balanceOf(D);
         (uint64 id, uint64 filled) = place(D, true, false, 610, 7 * S);
         // takes B then C at 0.60, cannot reach A at 0.62, the last share rests at 0.61
         require(filled == 6 * S && id != 0 && sh(B, 1) == 3 * S && sh(C, 1) == 3 * S && sh(A, 1) == 0, "priority");
-        require(usdg.balanceOf(D) == d0 - 3_600_000 - 24_000 - 610_000, "paid resting prices");
+        require(usdc.balanceOf(D) == d0 - 3_600_000 - 24_000 - 610_000, "paid resting prices");
         (uint16 bid, uint16 ask) = book.best(M);
         require(bid == 610 && ask == 620, "best");
         (uint16[] memory px, uint128[] memory tot) = book.depth(M, false, 5);
@@ -130,7 +130,7 @@ contract OutcomeBookTest {
     }
 
     function testCancelRefundsExactly() public {
-        uint256 a0 = usdg.balanceOf(A);
+        uint256 a0 = usdc.balanceOf(A);
         (uint64 id,) = place(A, true, false, 333, 9 * S);
         (uint64 id2,) = place(A, false, false, 900, 9 * S);
         require(book.ordersOf(A).length == 2, "two orders");
@@ -145,7 +145,7 @@ contract OutcomeBookTest {
         uint256 c = book.cash(A);
         vm.prank(A);
         book.withdraw(c);
-        require(usdg.balanceOf(A) == a0 && book.ordersOf(A).length == 0 && book.totalLocked() == 0, "refunded");
+        require(usdc.balanceOf(A) == a0 && book.ordersOf(A).length == 0 && book.totalLocked() == 0, "refunded");
         (uint16 bid, uint16 ask) = book.best(M);
         require(bid == 0 && ask == 0, "empty");
         solvent();
@@ -243,10 +243,10 @@ contract OutcomeBookTest {
         oracle.rule(M, 1_000_000);
         (bool fin, uint32 v) = oracle.result(M);
         require(fin && v == 1_000_000 && oracle.owed(B) == 2 * BOND && oracle.owed(A) == 0, "challenger wins both bonds");
-        uint256 b0 = usdg.balanceOf(B);
+        uint256 b0 = usdc.balanceOf(B);
         vm.prank(B);
         oracle.collect();
-        require(usdg.balanceOf(B) == b0 + 2 * BOND && usdg.balanceOf(address(oracle)) == 0, "collected");
+        require(usdc.balanceOf(B) == b0 + 2 * BOND && usdc.balanceOf(address(oracle)) == 0, "collected");
         vm.prank(ARB);
         vm.expectRevert(bytes("not challenged"));
         oracle.rule(M, 0); // final values never change
@@ -305,7 +305,7 @@ contract OutcomeBookTest {
         oracle.dismiss(M);
         (bool fin,) = oracle.result(M);
         require(!fin && oracle.owed(B) == BOND + BOND / 2 && oracle.owed(SINK) == BOND / 2 && oracle.owed(A) == 0, "erased, bonds split");
-        require(usdg.balanceOf(address(oracle)) == 2 * BOND, "nothing left over");
+        require(usdc.balanceOf(address(oracle)) == 2 * BOND, "nothing left over");
         place(A, true, false, 500, S); // trading is open again
         vm.prank(C);
         oracle.report(M, 0); // and it can be reported again
@@ -313,7 +313,7 @@ contract OutcomeBookTest {
 
     /// halting a market by reporting early and challenging yourself is not free
     function testSelfChallengeCostsHalfABond() public {
-        uint256 a0 = usdg.balanceOf(A);
+        uint256 a0 = usdc.balanceOf(A);
         vm.prank(A);
         oracle.report(M, 1_000_000);
         vm.prank(A);
@@ -322,14 +322,14 @@ contract OutcomeBookTest {
         oracle.dismiss(M);
         vm.prank(A);
         oracle.collect();
-        require(usdg.balanceOf(A) == a0 - BOND / 2 && oracle.owed(SINK) == BOND / 2, "half a bond is gone");
+        require(usdc.balanceOf(A) == a0 - BOND / 2 && oracle.owed(SINK) == BOND / 2, "half a bond is gone");
     }
 
     // ---- random trading: the book stays solvent, never crosses, and pays out to the last unit
     function testFuzzRandomTrading(uint256 seed) public {
         address[4] memory who = [A, B, C, D];
         uint256 start;
-        for (uint256 i = 0; i < 4; i++) start += usdg.balanceOf(who[i]);
+        for (uint256 i = 0; i < 4; i++) start += usdc.balanceOf(who[i]);
         for (uint256 i = 0; i < 70; i++) {
             seed = uint256(keccak256(abi.encode(seed, i)));
             address w = who[seed % 4];
@@ -402,7 +402,7 @@ contract OutcomeBookTest {
                 vm.prank(who[i]);
                 book.withdraw(c);
             }
-            end += usdg.balanceOf(who[i]);
+            end += usdc.balanceOf(who[i]);
         }
         uint256 fees = book.cash(SINK);
         solvent();
@@ -417,7 +417,7 @@ contract OutcomeBookTest {
         address[4] memory who = [A, B, C, D];
         uint64[2] memory ms = [M, uint64(777)];
         uint256 start;
-        for (uint256 i = 0; i < 4; i++) start += usdg.balanceOf(who[i]);
+        for (uint256 i = 0; i < 4; i++) start += usdc.balanceOf(who[i]);
         for (uint256 i = 0; i < 40; i++) {
             seed = uint256(keccak256(abi.encode(seed, i)));
             uint64 m = ms[(seed >> 4) % 2];
@@ -431,7 +431,7 @@ contract OutcomeBookTest {
             (uint128 b0,,,,) = book.markets(M);
             (uint128 b1,,,,) = book.markets(777);
             require(uint256(b0) + b1 == book.totalBacking(), "backing of the two markets does not add up");
-            require(usdg.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "book is not solvent");
+            require(usdc.balanceOf(address(book)) == book.totalCash() + book.totalBacking() + book.totalLocked(), "book is not solvent");
         }
         for (uint256 i = 0; i < 4; i++) {
             uint64[] memory ids = book.ordersOf(who[i]);
@@ -458,7 +458,7 @@ contract OutcomeBookTest {
                 vm.prank(who[i]);
                 book.withdraw(c);
             }
-            end += usdg.balanceOf(who[i]);
+            end += usdc.balanceOf(who[i]);
         }
         for (uint256 j = 0; j < 2; j++) {
             (uint128 rest,,,,) = book.markets(ms[j]);
@@ -469,7 +469,7 @@ contract OutcomeBookTest {
 
     /// trading with yourself moves nothing but the fee
     function testSelfTradeCostsOnlyTheFee() public {
-        uint256 a0 = usdg.balanceOf(A);
+        uint256 a0 = usdc.balanceOf(A);
         place(A, true, false, 600, 10 * S);
         place(A, false, false, 600, 10 * S);
         vm.prank(A);
@@ -477,7 +477,7 @@ contract OutcomeBookTest {
         uint256 c = book.cash(A);
         vm.prank(A);
         book.withdraw(c);
-        require(usdg.balanceOf(A) == a0 - 40_000 && book.cash(SINK) == 40_000 && book.totalBacking() == 0, "only the fee left");
+        require(usdc.balanceOf(A) == a0 - 40_000 && book.cash(SINK) == 40_000 && book.totalBacking() == 0, "only the fee left");
         solvent();
     }
 }

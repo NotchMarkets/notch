@@ -67,7 +67,7 @@ let due = false; const queue = () => { if (!due) { due = true; requestAnimationF
 
 // the tally stick: one outline, cut by the same notches above and below the split
 { const cuts = [96, 150, 204, 258, 330, 356, 382, 520, 574, 690, 716, 742, 768, 900, 1010], wide = new Set([96, 150, 204, 258, 520, 574, 900]), half = (y, dir) => { let d = `M0 ${y}`; for (const x of cuts) { const w = wide.has(x) ? 26 : 10; d += `H${x - w / 2}L${x} ${y + dir * 40}L${x + w / 2} ${y}`; } const e = y + dir * 84; return d + (dir < 0 ? `H1172L1200 ${y - 30}V${e + 14}L1150 ${e}H60L0 ${e + 22}Z` : `H1060L1048 ${e - 18}L1010 ${e}H60L0 ${e - 22}Z`); };
-  sticks.innerHTML = `<g><path d="${half(122, -1)}" fill="#dfeee2"/><text x="34" y="78" fill="#000">the stock</text></g><g><path d="${half(128, 1)}" fill="#00c805"/><text x="34" y="203" fill="#000">the foil</text></g>`; halves = [...sticks.querySelectorAll('g')]; }
+  sticks.innerHTML = `<g><path d="${half(122, -1)}" fill="#dff9f1"/><text x="34" y="78" fill="#000">the stock</text></g><g><path d="${half(128, 1)}" fill="#50e3c2"/><text x="34" y="203" fill="#000">the foil</text></g>`; halves = [...sticks.querySelectorAll('g')]; }
 
 // ------------------------------------------------------------------ one dollar, two sides
 { const cut = stage.ownerDocument.querySelector('.cut'), range = $('dP'); let end = null; const paint = () => { const y = +range.value, n = 100 - y; $('dY').textContent = y + '¢'; $('dN').textContent = n + '¢'; cut.style.setProperty('--p', end === null ? y : end ? 100 : 0); cut.classList.toggle('done', end !== null); document.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', end !== null && +b.dataset.f === end));
@@ -83,8 +83,8 @@ listP.then(list); setInterval(() => document.hidden || api('/api/markets').then(
 Promise.all([config(), api('/api/stats').catch(() => ({})), api('/api/gas').catch(() => null)]).then(([c, s, g]) => {
   const n = s.markets || 0, all = (cls, v) => document.querySelectorAll('.' + cls).forEach((e) => (e.textContent = v)); if (n) $('allM').textContent = `All ${n} markets`;
   if (c.chainId) { all('cBond', usd(c.bond, 0)); all('cWin', span(c.window)); all('cRul', span(c.ruling)); all('cFee', c.feeBps / 100 + '%'); for (const [id, p] of [['f50', 50], ['f20', 20], ['f05', 5]]) $(id).textContent = ((p * c.feeBps) / 10000).toFixed(2) + '¢'; }
-  $('stat').textContent = n ? `${n} outcomes live. ${c.book ? 'Trading is open on ' + c.network + '.' : 'Trading opens when the contracts are on Robinhood Chain.'}` : '';
-  $('nums').textContent = s.live ? s.trades ? `So far: $${big(s.volume)} traded here, $${big(s.backing)} behind shares, $${big(s.locked)} waiting in orders.` : s.locked !== '0' ? `$${big(s.locked)} is waiting in open orders.` : 'No trades here yet. The first notch is yours.' : c.chainId && !c.book ? 'Trading opens when the contracts are on Robinhood Chain.' : '';
+  $('stat').textContent = n ? `${n} outcomes live. ${c.book ? 'Trading is open on ' + c.network + '.' : 'Trading opens when the contracts are on Elysium.'}` : '';
+  $('nums').textContent = s.live ? s.trades ? `So far: $${big(s.volume)} traded here, $${big(s.backing)} behind shares, $${big(s.locked)} waiting in orders.` : s.locked !== '0' ? `$${big(s.locked)} is waiting in open orders.` : 'No trades here yet. The first notch is yours.' : c.chainId && !c.book ? 'Trading opens when the contracts are on Elysium.' : '';
   if (g?.order) $('gasT').textContent = `, and an order costs about ${g.order}`;
   if (c.book) { const at = (id, a) => a && ($(id).innerHTML = c.explorer ? `<a href="${c.explorer}/address/${a}" target="_blank" rel="noopener">${a}</a>` : a); at('aB', c.book); at('aO', c.oracle); at('aQ', c.qfactory); $('rdM').classList.add('ok'); if (c.sink && c.explorer) { $('sinkL').href = `${c.explorer}/address/${c.sink}`; $('sinkP').hidden = false; } }
   caBar($('ca'), c.token);

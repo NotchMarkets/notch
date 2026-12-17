@@ -40,7 +40,7 @@ export function toast(m, err, stay) { if (!stack) { stack = document.createEleme
 export const copy = (v, what) => navigator.clipboard.writeText(v).then(() => toast((what || 'Copied') + (what ? ' copied' : '')), () => toast('The browser did not allow copying. Select the text instead.', true));
 
 // The mark: a dollar cut in two, with one notch through both halves at the price they agreed on.
-export const MARK = (s = 24, mono) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${mono || 'var(--g)'}" d="M1.5 1.5h21v9.6h-6.6V5.7h-3.4v5.4h-11z"/><path fill="${mono || '#eef8f0'}" d="M1.5 22.5h21v-9.6h-6.6v5.4h-3.4v-5.4h-11z"/></svg>`;
+export const MARK = (s = 24, mono) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${mono || 'var(--g)'}" d="M1.5 1.5h21v9.6h-6.6V5.7h-3.4v5.4h-11z"/><path fill="${mono || '#effdf9'}" d="M1.5 22.5h21v-9.6h-6.6v5.4h-3.4v-5.4h-11z"/></svg>`;
 export const LANDING = [['/markets', 'Markets'], ['/#how', 'How it works'], ['/#settle', 'Settlement'], ['/#contracts', 'Contracts'], ['/#faq', 'FAQ'], ['/docs', 'Docs']];
 export const APP = [['/markets', 'Markets'], ['/edge', 'Edge'], ['/portfolio', 'Portfolio'], ['/agents', 'Agents'], ['/quantum', 'Quantum'], ['/docs', 'Docs']];
 export const GH_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>';
@@ -50,11 +50,11 @@ let cfgP; export const config = () => (cfgP ||= api('/api/config').catch(() => {
 /** Builds the bar and the footer. With `app: true` the right-hand button is the wallet. */
 export function chrome(links = APP, cta = ['/markets', 'Open markets'], { app = false } = {}) {
   const h = document.createElement('header'); h.className = 'nav';
-  h.innerHTML = `<a class="logo" href="/" aria-label="${NAME}, home">${MARK(27)}<span>${NAME}</span></a><nav id="menu">${links.map(([u, t]) => `<a href="${u}" ${location.pathname === u ? 'class="on" aria-current="page"' : ''}>${t}</a>`).join('')}</nav><span class="soclinks"></span>${app ? '<button class="pbtn" id="wbtn">Connect</button>' : `<a class="pbtn solid" href="${cta[0]}">${cta[1]}</a>`}<button class="pbtn burger" aria-controls="menu" aria-expanded="false">Menu</button>`;
+  h.innerHTML = `<a class="logo" href="/" aria-label="${NAME}, home">${MARK(27)}<span>${NAME}</span></a><nav id="menu">${links.map(([u, t]) => `<a href="${u}" ${location.pathname === u ? 'class="on" aria-current="page"' : ''}>${t}</a>`).join('')}</nav><span class="soclinks"></span>${app ? '<button class="pbtn" id="wbtn"><span class="wl">Connect</span></button>' : `<a class="pbtn solid" href="${cta[0]}">${cta[1]}</a>`}<button class="pbtn burger" aria-controls="menu" aria-expanded="false">Menu</button>`;
   document.body.prepend(h); const burger = h.querySelector('.burger'), flip = (on) => { const o = h.classList.toggle('open', on); burger.setAttribute('aria-expanded', o); burger.textContent = o ? 'Close' : 'Menu'; };
   burger.onclick = () => flip(); h.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => flip(false))); addEventListener('keydown', (e) => e.key === 'Escape' && flip(false));
   const f = document.createElement('footer'); f.className = 'foot';
-  f.innerHTML = `<div class="in"><p class="fine">${NAME} is an order book, an oracle and an account factory on Robinhood Chain, and none of them has an owner. Market names, reference prices and results are read from Hyperliquid's public API. ${NAME} is an independent project: Hyperliquid, Robinhood and the team behind Robinhood Chain do not run it or endorse it. Open source, MIT licence.</p>
+  f.innerHTML = `<div class="in"><p class="fine">${NAME} is an order book, an oracle and an account factory on Elysium, and none of them has an owner. Market names, reference prices and results are read from Hyperliquid's public API. ${NAME} is an independent project: Hyperliquid and the team behind Elysium do not run it or endorse it. Open source, MIT licence.</p>
     <div class="cols"><div><a href="/markets">Markets</a><a href="/edge">Edge</a><a href="/portfolio">Portfolio</a><a href="/agents">Agents</a><a href="/quantum">Quantum accounts</a></div><div><a href="/#how">How it works</a><a href="/#settle">Settlement</a><a href="/#contracts">Contracts</a><a href="/#roadmap">Roadmap</a><a href="/#faq">FAQ</a></div><div><a href="/docs">Docs</a><a href="/docs#api">API</a><a href="/docs#risks">Risks</a><span class="extl"></span></div></div></div><div class="slab" aria-hidden="true"><span>${NAME}</span><span>${NAME}</span></div>`;
   document.body.appendChild(f);
   const slab = f.querySelector('.slab'); let due = false; const meet = () => { due = false; const r = slab.getBoundingClientRect(); slab.style.setProperty('--s', (1 - Math.min(1, Math.max(0, (innerHeight - r.top) / Math.max(1, r.height)))).toFixed(3)); };
@@ -63,13 +63,13 @@ export function chrome(links = APP, cta = ['/markets', 'Open markets'], { app = 
     if (c.gh) { a += `<a class="xbtn" href="${esc(c.gh)}" target="_blank" rel="noopener" aria-label="Source on GitHub">${GH_ICO}</a>`; b += ext(c.gh, 'GitHub'); }
     if (c.x) { a += `<a class="xbtn" href="${esc(c.x)}" target="_blank" rel="noopener" aria-label="${NAME} on X">${X_ICO}</a>`; b += ext(c.x, 'X'); }
     if (c.book && c.explorer) b += ext(`${c.explorer}/address/${c.book}`, 'Book on chain') + ext(`${c.explorer}/address/${c.oracle}`, 'Oracle on chain');
-    h.querySelector('.soclinks').innerHTML = a; f.querySelector('.extl').innerHTML = b; });
+    h.querySelector('.soclinks').innerHTML = a; if (a) h.querySelector('nav').insertAdjacentHTML('beforeend', `<span class="navsoc">${a}</span>`); f.querySelector('.extl').innerHTML = b; });
   if (app) { $('wbtn').onclick = () => (wallet.account ? (location.pathname === '/portfolio' ? wallet.disconnect() : (location.href = '/portfolio')) : connect()); wallet.onChange(paintWallet); wallet.restore(); }
   return h;
 }
-function paintWallet() { const b = $('wbtn'); if (!b) return; const here = location.pathname === '/portfolio'; b.textContent = wallet.account ? (here ? 'Disconnect' : (wallet.quantum ? 'Q ' : '') + short(wallet.account, 5)) : 'Connect'; b.title = wallet.account ? (here ? wallet.account : 'Open your portfolio') : ''; }
+function paintWallet() { const b = $('wbtn'); if (!b) return; const here = location.pathname === '/portfolio'; b.replaceChildren(Object.assign(document.createElement('span'), { className: 'wl', textContent: wallet.account ? (here ? 'Disconnect' : (wallet.quantum ? 'Q ' : '') + short(wallet.account, 5)) : 'Connect' })); b.title = wallet.account ? (here ? wallet.account : 'Open your portfolio') : ''; }
 /** The $NOTCH address, or the plain fact that there is none yet. */
-export function caBar(el, token) { if (!el) return; el.innerHTML = `<b>${TICKER}</b><code>${token || 'not launched yet'}</code>`; el.style.cursor = token ? '' : 'default'; el.title = token ? `Copy the ${TICKER} contract address on Robinhood Chain` : ''; el.onclick = () => token && copy(token, TICKER + ' address'); }
+export function caBar(el, token) { if (!el) return; el.innerHTML = `<b>${TICKER}</b><code>${token || 'not launched yet'}</code>`; el.style.cursor = token ? '' : 'default'; el.title = token ? `Copy the ${TICKER} contract address on Elysium` : ''; el.onclick = () => token && copy(token, TICKER + ' address'); }
 
 // ------------------------------------------------------------------ wallet
 const E = () => window.ethers, subs = [], found = new Map();
@@ -97,7 +97,7 @@ function choose(cfg, qa, free) {
 
 let last = 0; // when a transaction of ours was last mined: until the server has caught up, ask it to read the chain again
 export const wallet = {
-  account: '', signer: null, book: null, usdg: null, oracle: null, batch: null, dev: false, eoa: '', courier: null, quantum: false, walletless: false,
+  account: '', signer: null, book: null, usdc: null, oracle: null, batch: null, dev: false, eoa: '', courier: null, quantum: false, walletless: false,
   onChange(fn) { subs.push(fn); },
   async restore() {
     const how = localStorage.getItem('notch_wallet'); if (!how) return; if (how === 'quantum' && !qStored((await config()).chainId)) return localStorage.removeItem('notch_wallet');
@@ -105,7 +105,7 @@ export const wallet = {
     try { await this.connect(how, true); } catch {}
   },
   async connect(how, quiet) {
-    const cfg = await config(); if (!cfg.chainId) throw new Error('The site did not answer. Try again in a moment.'); if (!cfg.book) throw new Error('Trading opens when the contracts are on Robinhood Chain.');
+    const cfg = await config(); if (!cfg.chainId) throw new Error('The site did not answer. Try again in a moment.'); if (!cfg.book) throw new Error('Trading opens when the contracts are on Elysium.');
     if (!E()) throw new Error('The wallet library did not load. Reload the page.');
     const qa = qStored(cfg.chainId), free = !!(qa && cfg.relay && cfg.qfactory); let reader = null;
     how ||= await choose(cfg, qa, free);
@@ -117,7 +117,7 @@ export const wallet = {
       if (quiet) { if (!(await p.request({ method: 'eth_accounts' })).length) return; } else await p.request({ method: 'eth_requestAccounts' });
       const on = async () => BigInt(await p.request({ method: 'eth_chainId' })) === BigInt(cfg.chainId);
       if (!(await on())) {
-        if (quiet) return; const add = () => p.request({ method: 'wallet_addEthereumChain', params: [{ chainId: cfg.chainHex, chainName: cfg.network, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [cfg.rpcUrl], blockExplorerUrls: cfg.explorer ? [cfg.explorer] : [] }] });
+        if (quiet) return; const add = () => p.request({ method: 'wallet_addEthereumChain', params: [{ chainId: cfg.chainHex, chainName: cfg.network, nativeCurrency: { name: cfg.gas, symbol: cfg.gas, decimals: 18 }, rpcUrls: [cfg.rpcUrl], blockExplorerUrls: cfg.explorer ? [cfg.explorer] : [] }] });
         try { await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: cfg.chainHex }] }); } catch (e) { const code = e?.code ?? e?.data?.originalError?.code; if (code === 4001) throw e; await add(); if (!(await on())) await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: cfg.chainHex }] }); }
         if (!(await on())) throw new Error(`Switch your wallet to ${cfg.network} and connect again.`);
       }
@@ -127,18 +127,18 @@ export const wallet = {
     this.walletless = how === 'quantum'; this.quantum = false; this.batch = null;
     if (this.walletless) { this.eoa = ''; this.courier = null; }
     else { this.account = await this.signer.getAddress();
-      this.book = new (E().Contract)(cfg.book, BOOK_ABI, this.signer); this.usdg = new (E().Contract)(cfg.usdg, ERC20_ABI, this.signer); this.oracle = new (E().Contract)(cfg.oracle, ORACLE_ABI, this.signer);
+      this.book = new (E().Contract)(cfg.book, BOOK_ABI, this.signer); this.usdc = new (E().Contract)(cfg.usdc, ERC20_ABI, this.signer); this.oracle = new (E().Contract)(cfg.oracle, ORACLE_ABI, this.signer);
       this.eoa = this.account; this.courier = this.signer; }
     // trading from a quantum-safe account: every call is signed by a one-time hash key and carried by the wallet above, or by the relay
     if (qa && (qa.on || this.walletless) && cfg.qfactory) {
       const ctx = { courier: this.courier, provider: reader || this.courier.provider, chainId: cfg.chainId, address: qa.address, seed: qa.seed };
       const via = (addr, abi) => { const I = new (E().Interface)(abi); return new Proxy({ target: addr, interface: I }, { get: (t, p) => (p in t ? t[p] : typeof p !== 'string' || p === 'then' ? undefined : (...a) => qExec(ctx, [{ to: addr, data: I.encodeFunctionData(p, a) }])) }); };
-      this.account = qa.address; this.quantum = true; this.batch = (calls) => qExec(ctx, calls); this.book = via(cfg.book, BOOK_ABI); this.usdg = via(cfg.usdg, ERC20_ABI); this.oracle = via(cfg.oracle, ORACLE_ABI);
+      this.account = qa.address; this.quantum = true; this.batch = (calls) => qExec(ctx, calls); this.book = via(cfg.book, BOOK_ABI); this.usdc = via(cfg.usdc, ERC20_ABI); this.oracle = via(cfg.oracle, ORACLE_ABI);
       this.signer = { provider: ctx.provider, getAddress: async () => qa.address, reset: () => ctx.courier?.reset?.(), sendTransaction: (t) => qExec(ctx, [{ to: t.to, data: t.data }]) };
     }
     localStorage.setItem('notch_wallet', how); subs.forEach((f) => f());
   },
-  disconnect() { localStorage.removeItem('notch_wallet'); this.account = this.eoa = ''; this.quantum = this.walletless = false; this.signer = this.courier = this.book = this.usdg = this.oracle = this.batch = null; subs.forEach((f) => f()); },
+  disconnect() { localStorage.removeItem('notch_wallet'); this.account = this.eoa = ''; this.quantum = this.walletless = false; this.signer = this.courier = this.book = this.usdc = this.oracle = this.batch = null; subs.forEach((f) => f()); },
   fresh: () => (Date.now() - last < 8000 ? '?fresh=1' : ''),
   account$() { return this.account ? api('/api/account/' + this.account + this.fresh()) : Promise.resolve(null); },
 };
@@ -146,7 +146,7 @@ export const wallet = {
 export const connect = (how) => wallet.connect(how).catch((e) => { if (!e.quiet) toast(why(e), true); });
 
 const REASONS = {
-  settling: 'This market is settling: a result has been reported, so trading is closed.', 'would trade': 'A post-only order cannot trade on entry. Move the price away from the other side.', amount: 'The amount is not valid. The minimum is 1 share, in steps of 0.001.', price: 'The price must be between 0.1¢ and 99.9¢.', 'transfer failed': 'The USDG transfer failed. Check your balance and allowance.', 'bad transfer': 'The USDG transfer failed. Check your balance and allowance.',
+  settling: 'This market is settling: a result has been reported, so trading is closed.', 'would trade': 'A post-only order cannot trade on entry. Move the price away from the other side.', amount: 'The amount is not valid. The minimum is 1 share, in steps of 0.001.', price: 'The price must be between 0.1¢ and 99.9¢.', 'transfer failed': 'The USDC transfer failed. Check your balance and allowance.', 'bad transfer': 'The USDC transfer failed. Check your balance and allowance.',
   'not your order': 'That order belongs to another address, or it has already been filled.', 'not final': 'This market has no final result yet.', 'no shares': 'You hold no shares in this market.', 'nothing owed': 'There is nothing to collect.',
   'already reported': 'Somebody has already reported a result for this market.', 'nothing to challenge': 'There is no open report to challenge.', 'window closed': 'The challenge window has closed.', 'window open': 'The challenge window is still open.', 'same value': 'A challenge needs a different value.', 'not challenged': 'This report has not been challenged.', 'ruling period open': 'The arbiter still has time to rule.', 'key spent': 'That one-time key has already been used.', 'last key rotates': 'The last key of a set can only install the next set.',
 };
@@ -156,7 +156,7 @@ export function why(e) {
   if (REASONS[r]) return REASONS[r];
   if (e?.code === 'ACTION_REJECTED' || e?.code === 4001) return 'You turned the request down in your wallet.';
   if (e?.code === -32002) return 'Your wallet already has a request open. Look at it first.';
-  if (e?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds/i.test(e?.message || '')) return 'Not enough ETH on Robinhood Chain to pay for gas.';
+  if (e?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds/i.test(e?.message || '')) return 'Not enough HYPE on Elysium to pay for gas.';
   if (/Panic|0x11|underflow/i.test(e?.shortMessage || e?.message || '')) return 'Not enough balance for that.';
   return e?.shortMessage || e?.message || 'Something went wrong.';
 }
@@ -167,21 +167,21 @@ export async function send(label, fn) {
   catch (e) { t.remove(); wallet.signer?.reset?.(); toast(label + ' failed. ' + why(e), true); return null; }
 }
 /**
- * Call `fn` on `contract` after letting it pull `amount` USDG (base units), approving exactly that and only when an
+ * Call `fn` on `contract` after letting it pull `amount` USDC (base units), approving exactly that and only when an
  * earlier approval does not cover it. A quantum-safe account signs the approval and the call together, with one key.
  */
 export async function pull(label, amount, contract, fn, args) {
   const cfg = await config(), to = contract.target; amount = BigInt(amount);
-  const short = amount > 0n && (await new (E().Contract)(cfg.usdg, ERC20_ABI, wallet.signer.provider).allowance(wallet.account, to)) < amount;
-  if (wallet.batch) { const call = (c, f, a) => ({ to: c.target, data: c.interface.encodeFunctionData(f, a) }); return send(label, () => wallet.batch([...(short ? [call(wallet.usdg, 'approve', [to, amount])] : []), call(contract, fn, args)])); }
-  if (short && !(await send(`Approve ${usd(amount)} USDG`, () => wallet.usdg.approve(to, amount)))) return null;
+  const short = amount > 0n && (await new (E().Contract)(cfg.usdc, ERC20_ABI, wallet.signer.provider).allowance(wallet.account, to)) < amount;
+  if (wallet.batch) { const call = (c, f, a) => ({ to: c.target, data: c.interface.encodeFunctionData(f, a) }); return send(label, () => wallet.batch([...(short ? [call(wallet.usdc, 'approve', [to, amount])] : []), call(contract, fn, args)])); }
+  if (short && !(await send(`Approve ${usd(amount)} USDC`, () => wallet.usdc.approve(to, amount)))) return null;
   return send(label, () => contract[fn](...args));
 }
-/** Call the book with something that costs `need` USDG: the balance in the book pays first, the wallet pays the rest. */
+/** Call the book with something that costs `need` USDC: the balance in the book pays first, the wallet pays the rest. */
 export async function pay(label, need, fn, args) {
   const a = await wallet.account$(), gap = BigInt(need) - BigInt(a.cash);
   if (gap <= 0n) return send(label, () => wallet.book[fn](...args));
-  if (BigInt(a.wallet) < gap) { toast(`This needs ${usd(gap)} USDG more than you have.`, true); return null; }
+  if (BigInt(a.wallet) < gap) { toast(`This needs ${usd(gap)} USDC more than you have.`, true); return null; }
   return pull(label, gap, wallet.book, fn, args);
 }
 /** An order in the words a trader uses: which side it buys or sells, and at what price for that side. */

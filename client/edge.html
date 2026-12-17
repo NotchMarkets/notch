@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Edge · NOTCH</title>
-<meta name="description" content="Every gap between NOTCH's books on Robinhood Chain and Hyperliquid's price for the same outcome, ranked live.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#040604"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="Every gap between NOTCH's books on Elysium and Hyperliquid's price for the same outcome, ranked live.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
-<style>.t td.gap{font-size:16px}.t tr.hot td{background:rgba(0,200,5,.07)}</style>
+<style>.t td.gap{font-size:16px}.t tr.hot td{background:rgba(80,227,194,.07)}</style>
 </head><body>
 <main class="app">
   <div class="pagehead"><h1>Edge</h1><p>The same outcome trades in two places. This board ranks every side you can buy here by how far its price sits from Hyperliquid's, with the taker fee already taken off.</p></div>
@@ -43,7 +43,7 @@ function paint() {
   $('sW').textContent = all.length ? sign(Math.max(...all.map((r) => r.gap))) : '–'; $('sS').textContent = sp.length ? c1(sp.reduce((a, b) => a + b, 0) / sp.length) : '–';
   $('cap').textContent = rows.length ? rows.length + (rows.length === 1 ? ' side' : ' sides') : '';
   put($('rows'), rows.length ? '<tr class="th"><th>Market</th><th>Buy</th><th class="r">Price here</th><th class="r">Hyperliquid</th><th class="r">Fee</th><th class="r">Gap after fee</th><th></th></tr>' + rows.slice(0, 80).map((r) => `<tr class="${r.gap > 0 ? 'hot' : ''}"><td><a href="/market?id=${r.id}&side=${r.side}">${esc(r.title)}</a><small>${esc(r.cat)}${r.expiry ? ' · ends ' + until(r.expiry) : ''} · outcome ${r.id}</small></td><td data-l="Buy" class="${r.side === 0 ? 'up' : ''}">${esc(r.name)}</td><td data-l="Here" class="r">${cents(r.px)}</td><td data-l="Hyperliquid" class="r">${c1(r.ref)}</td><td data-l="Fee" class="r">${(r.fee / 10).toFixed(2)}¢</td><td data-l="Gap" class="r gap ${r.gap > 0 ? 'up' : 'dn'}">${sign(r.gap)}</td><td class="r"><a class="x ${r.gap > 0 ? 'go' : ''}" href="/market?id=${r.id}&side=${r.side}">Trade</a></td></tr>`).join('')
-    : `<tr><td class="dim">${all.length ? 'Nothing matches that filter right now.' : data.block ? 'No market has an order to buy from yet. Rest the first one and it shows up here.' : 'Trading opens when the contracts are on Robinhood Chain. Until then there is no price here to compare.'}</td></tr>`);
+    : `<tr><td class="dim">${all.length ? 'Nothing matches that filter right now.' : data.block ? 'No market has an order to buy from yet. Rest the first one and it shows up here.' : 'Trading opens when the contracts are on Elysium. Until then there is no price here to compare.'}</td></tr>`);
   $('foot').textContent = `A positive gap means a share costs less here than Hyperliquid's mid price, fee included. The mid is a reference and not a quote you can always fill. Hyperliquid's prices were read ${data.midsAt ? until(data.midsAt) : 'never'}${data.block ? ' and the books here at block ' + data.block.toLocaleString() : ''}.`;
 }
 async function load() { try { [data, cfg] = await Promise.all([api('/api/markets'), api('/api/config')]); paint(); } catch {} }

@@ -16,7 +16,7 @@ try {
   const none = await call('search_markets', { query: 'zzzz no such market' }); ok(none.json.count === 0, 'and nothing for a nonsense query');
 
   const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-  ok(init.result.serverInfo.name === 'notch' && init.result.capabilities.tools && /Robinhood Chain/.test(init.result.instructions), 'initialize answers');
+  ok(init.result.serverInfo.name === 'notch' && init.result.capabilities.tools && /Elysium/.test(init.result.instructions), 'initialize answers');
   ok((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202, 'a notification gets 202');
   const list = (await rpc('tools/list')).result.tools;
   ok(list.length === 11 && list.every((t) => t.inputSchema.type === 'object' && t.description.length > 20), 'eleven described tools');
@@ -34,17 +34,17 @@ try {
   const edge = await call('get_edge', { limit: 5 }), gaps = edge.json.sides.map((x) => x.gap_after_fee_cents);
   ok(gaps.length && gaps.every((g, i) => !i || g <= gaps[i - 1]), 'get_edge ranks sides by their gap');
   const before = await call('get_account', { address: who });
-  ok(before.json.usdg_in_wallet === 25000 && !before.json.positions.length, 'the agent starts with 25,000 USDG and no shares');
+  ok(before.json.usdc_in_wallet === 25000 && !before.json.positions.length, 'the agent starts with 25,000 USDC and no shares');
 
   const order = (o) => call('build_order', { address: who, market: market.id, side: 'yes', action: 'buy', price_cents: 50, shares: 10, ...o });
   for (const [what, o] of [['a bad side', { side: 'maybe' }], ['a bad action', { action: 'short' }], ['a price of 100', { price_cents: 100 }], ['a price of zero', { price_cents: 0 }], ['less than one share', { shares: 0.5 }], ['shares it does not hold', { action: 'sell' }], ['an order it cannot pay for', { price_cents: 99, shares: 1e7 }], ['an outcome nobody lists', { market: 99999999 }], ['a bad address', { address: '0x12' }]]) ok((await order(o)).err, what + ' is refused');
 
   const px = mk.json.book.offers[0].price_cents, buy = await order({ price_cents: px, shares: 100 });
-  ok(!buy.err && buy.json.transactions.length === 2 && buy.json.transactions[0].to === cfg.usdg && buy.json.transactions[1].to === cfg.book && buy.json.transactions.every((t) => t.chainId === cfg.chainId && t.value === '0x0'), 'buy returns an approval and the order');
+  ok(!buy.err && buy.json.transactions.length === 2 && buy.json.transactions[0].to === cfg.usdc && buy.json.transactions[1].to === cfg.book && buy.json.transactions.every((t) => t.chainId === cfg.chainId && t.value === '0x0'), 'buy returns an approval and the order');
   await send(buy.json.transactions);
   const after = await call('get_account', { address: who }), pos = after.json.positions.find((p) => p.market === market.id);
   ok(pos && pos[mk.json.sides[0]] === 100, 'the agent holds 100 shares after signing');
-  const paid = before.json.usdg_in_wallet - after.json.usdg_in_wallet - after.json.usdg_in_book; ok(paid > 0 && paid <= buy.json.summary.pays_usdg + buy.json.summary.fee_at_most_usdg + 1e-6, 'and paid no more than the summary said');
+  const paid = before.json.usdc_in_wallet - after.json.usdc_in_wallet - after.json.usdc_in_book; ok(paid > 0 && paid <= buy.json.summary.pays_usdc + buy.json.summary.fee_at_most_usdc + 1e-6, 'and paid no more than the summary said');
 
   await send((await order({ price_cents: 1, shares: 50 })).json.transactions);
   const open = (await call('get_account', { address: who })).json.orders;
@@ -57,10 +57,10 @@ try {
   ok(!sell.err && sell.json.transactions.length === 1, 'sell returns one transaction');
   await send(sell.json.transactions);
   const end = await call('get_account', { address: who });
-  ok(!end.json.positions.find((p) => p.market === market.id) && end.json.usdg_in_book > 0, 'the shares were sold into the book for USDG');
-  ok((await call('build_withdraw', { amount_usdg: 0 })).err, 'withdrawing nothing is refused');
-  await send((await call('build_withdraw', { amount_usdg: end.json.usdg_in_book })).json.transactions);
-  ok((await call('get_account', { address: who })).json.usdg_in_book === 0, 'the balance was withdrawn');
+  ok(!end.json.positions.find((p) => p.market === market.id) && end.json.usdc_in_book > 0, 'the shares were sold into the book for USDC');
+  ok((await call('build_withdraw', { amount_usdc: 0 })).err, 'withdrawing nothing is refused');
+  await send((await call('build_withdraw', { amount_usdc: end.json.usdc_in_book })).json.transactions);
+  ok((await call('get_account', { address: who })).json.usdc_in_book === 0, 'the balance was withdrawn');
   ok((await call('build_redeem', { market: market.id })).err, 'redeem is refused before a final result');
   console.log(`agent: ${ok.n} checks passed`);
 } catch (e) { console.error(e.message, e.cause?.code || e.cause?.message || ''); process.exitCode = 1; } finally { stop(); }

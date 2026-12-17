@@ -7,7 +7,7 @@ export const ERC20_ABI = [
   'function decimals() view returns (uint8)',
 ];
 export const BOOK_ABI = [
-  'function usdg() view returns (address)', 'function oracle() view returns (address)', 'function sink() view returns (address)', 'function feeBps() view returns (uint16)',
+  'function usdc() view returns (address)', 'function oracle() view returns (address)', 'function sink() view returns (address)', 'function feeBps() view returns (uint16)',
   'function cash(address) view returns (uint256)', 'function sharesOf(uint64 market, uint8 side, address who) view returns (uint256)',
   'function totalCash() view returns (uint256)', 'function totalBacking() view returns (uint256)', 'function totalLocked() view returns (uint256)',
   'function markets(uint64) view returns (uint128 backing, uint128 volume, uint64 trades, uint16 last, bool listed)',

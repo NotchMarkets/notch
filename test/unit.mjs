@@ -12,15 +12,15 @@ const stub = http.createServer(async (req, res) => {
   if (q.jsonrpc) out = { jsonrpc: '2.0', id: q.id, result: q.method === 'eth_gasPrice' ? '0x1312d00' : null };
   else if (q.type === 'outcomeMeta') out = { outcomes: [{ outcome: 7, name: 'Recurring', description: 'class:priceBinary|underlying:BTC|expiry:20301231-0000|targetPrice:50000|period:1d', sideSpecs: [{ name: 'Yes' }, { name: 'No' }], quoteToken: 'USDC' }], questions: [] };
   else if (q.type === 'outcomeTemplates') out = [];
-  else if (q.type === 'allMids') out = { '#70': '0.61', '#71': '0.39', ETH: '1400.5' };
+  else if (q.type === 'allMids') out = { '#70': '0.61', '#71': '0.39', HYPE: '31.25' };
   else if (q.type === 'l2Book') out = { levels: [[{ px: '0.6', sz: '5.0', n: 1 }], [{ px: '0.62', sz: '4.0', n: 1 }]] };
   else if (q.type === 'candleSnapshot') out = [];
   res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(out));
 });
 await new Promise((r) => stub.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${stub.address().port}`;
 for (const k of ['KEEPER_KEY', 'ARBITER_KEY', 'RELAYER_KEY', 'DEV_KEY', 'SITE_URL', 'X_URL', 'GH_URL', 'NOTCH_TOKEN', 'PUBLIC_RPC_URL', 'EXPLORER', 'NETWORK', 'RATE_PER_MIN']) delete process.env[k];
-// "none" is not an address, so this is the site before deployment even after deployments/4663.json exists
-Object.assign(process.env, { PORT: String(PORT), CHAIN_ID: '46630', RPC_URL: url, BOOK_ADDR: 'none', ORACLE_ADDR: 'none', QFACTORY_ADDR: 'none', HL_API: url, HL_MIDS_MS: '200', NETWORK: 'Robinhood Chain', EXPLORER: 'https://robinhoodchain.blockscout.com' });
+// "none" is not an address, so this is the site before deployment even after deployments/99901.json exists
+Object.assign(process.env, { PORT: String(PORT), CHAIN_ID: '999010', RPC_URL: url, BOOK_ADDR: 'none', ORACLE_ADDR: 'none', QFACTORY_ADDR: 'none', HL_API: url, HL_MIDS_MS: '200', NETWORK: 'Elysium', EXPLORER: 'https://elysium.kinetiq.xyz/explorer' });
 
 // ---- who is calling
 const { clientIp, allow } = await import('../server/net.js');
@@ -58,9 +58,9 @@ ok(Q.rootOf(Q.unpack(Q.pack(levels))) === root, 'a stored tree reads back');
 
 // ---- an agent whose server lies to it
 const { Agent } = await import('../agent/notch-agent.mjs'), { BOOK_ABI, ERC20_ABI } = await import('../client/abi.js');
-const A = (n) => ethers.getAddress('0x' + String(n).repeat(40)), B = new ethers.Interface(BOOK_ABI), T = new ethers.Interface(ERC20_ABI), contracts = { book: A(1), usdg: A(2) };
+const A = (n) => ethers.getAddress('0x' + String(n).repeat(40)), B = new ethers.Interface(BOOK_ABI), T = new ethers.Interface(ERC20_ABI), contracts = { book: A(1), usdc: A(2) };
 const place = (o = {}) => { const v = { market: 7, bid: true, shares: false, price: 600, amount: 10_000000n, flags: 0, ...o }; return { to: o.to || A(1), data: B.encodeFunctionData('place', [v.market, v.bid, v.shares, v.price, v.amount, v.flags, 40]) }; }, approve = (to, amt) => ({ to: A(2), data: T.encodeFunctionData('approve', [to, amt]) });
-const ask = async (transactions, args = ['buy', 7, 'yes', 60, 10]) => { const ag = new Agent({ url: 'http://localhost:1', file: null, state: { seed: ethers.hexlify(seed), address: A(3), height: 3, chainId: 46630, contracts, used: {}, trees: {} } }); let signed = null; ag.tool = async () => ({ transactions, summary: {} }); ag.sign = async (c) => { signed = c; return {}; }; try { await ag.order(...args); } catch (e) { return e.message; } return signed; };
+const ask = async (transactions, args = ['buy', 7, 'yes', 60, 10]) => { const ag = new Agent({ url: 'http://localhost:1', file: null, state: { seed: ethers.hexlify(seed), address: A(3), height: 3, chainId: 999010, contracts, used: {}, trees: {} } }); let signed = null; ag.tool = async () => ({ transactions, summary: {} }); ag.sign = async (c) => { signed = c; return {}; }; try { await ag.order(...args); } catch (e) { return e.message; } return signed; };
 ok(Array.isArray(await ask([place()])), 'the order it asked for is signed');
 ok((await ask([approve(A(1), 6_040000n), place()])).length === 2, 'so is the approval the order needs');
 for (const [what, txs] of [['another price', [place({ price: 990 })]], ['another market', [place({ market: 8 })]], ['the other side', [place({ bid: false })]], ['more shares', [place({ amount: 99_000000n })]], ['another contract', [place({ to: A(4) })]], ['an extra call', [place(), place()]], ['an approval to somebody else', [approve(A(4), 1n), place()]], ['an approval without a limit', [approve(A(1), ethers.MaxUint256), place()]], ['a transfer dressed as an approval', [{ to: A(2), data: T.encodeFunctionData('transfer', [A(4), 1n]) }, place()]], ['nothing', []]]) { const r = await ask(txs); ok(typeof r === 'string', 'the agent refuses ' + what); }
@@ -70,12 +70,12 @@ ok(Array.isArray(await ask([place({ bid: true, shares: true, price: 250 })], ['s
 const say = console.log; console.log = () => {}; await import('../server/index.js'); console.log = say;
 const call = async (p, opt) => { const r = await fetch(`http://127.0.0.1:${PORT}${p}`, opt); return { code: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text() }; };
 for (let i = 0; i < 50 && (await call('/api/markets')).body.groups[0]?.outcomes[0].hl == null; i++) await sleep(100);
-let r = await call('/api/config'); ok(r.body.book === '' && r.body.oracle === '' && r.body.relay === '' && r.body.keeper === '' && r.body.network === 'Robinhood Chain' && r.body.explorer.startsWith('https://'), 'config says that nothing is deployed');
+let r = await call('/api/config'); ok(r.body.book === '' && r.body.oracle === '' && r.body.relay === '' && r.body.keeper === '' && r.body.network === 'Elysium' && r.body.explorer.startsWith('https://'), 'config says that nothing is deployed');
 ok(r.body.site === '' || /^https:\/\//.test(r.body.site), 'the domain is empty until it is known');
 r = await call('/api/markets'); ok(r.body.groups.length === 1 && r.body.groups[0].outcomes[0].hl === 0.61 && r.body.groups[0].outcomes[0].bid === 0, 'markets and prices are live');
 r = await call('/api/market/7'); ok(r.code === 200 && r.body.hlBook.bids[0][0] === 0.6 && r.body.report === null && r.body.bids.length === 0, 'a market opens');
 r = await call('/api/stats'); ok(r.body.live === false && r.body.markets === 1 && r.body.trades === 0 && r.body.backing === '0', 'stats claim nothing');
-r = await call('/api/gas'); ok(r.body.wei === '20000000' && r.body.eth === 1400.5, 'gas and the ETH price');
+r = await call('/api/gas'); ok(r.body.wei === '20000000' && r.body.hype === 31.25, 'gas and the HYPE price');
 r = await call('/api/account/' + A(3)); ok(r.code === 503 && /not deployed/.test(r.body.error), 'accounts wait for the deployment');
 r = await call('/api/relay', { method: 'POST', body: '{"op":"create"}' }); ok(r.code === 503, 'so does the relay');
 r = await call('/api/trades'); ok(r.code === 200 && r.body.length === 0, 'no trades');

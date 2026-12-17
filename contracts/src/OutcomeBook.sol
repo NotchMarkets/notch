@@ -16,15 +16,15 @@ interface IMirrorOracle {
 ///
 ///         A market is identified by the id of the Hyperliquid outcome it mirrors. It has two sides,
 ///         0 and 1. One share of side 0 plus one share of side 1 is always worth exactly one dollar:
-///         the pair is created by locking 1 USDG and destroyed by releasing it. When the oracle reports
+///         the pair is created by locking 1 USDC and destroyed by releasing it. When the oracle reports
 ///         the final value v (in millionths of a dollar), a share of side 0 pays v and a share of side 1 pays
 ///         1 - v.
 ///
 ///         The book is quoted in the price of side 0. A bid buys side 0; an ask sells it. Either can be
 ///         funded two ways:
-///           bid  with USDG  = buy side 0 at p          bid  with side 1 shares = sell side 1 at 1 - p
-///           ask  with shares = sell side 0 at p         ask  with USDG          = buy side 1 at 1 - p
-///         When a USDG bid meets a USDG ask the contract mints a new pair from the two payments. When a
+///           bid  with USDC  = buy side 0 at p          bid  with side 1 shares = sell side 1 at 1 - p
+///           ask  with shares = sell side 0 at p         ask  with USDC          = buy side 1 at 1 - p
+///         When a USDC bid meets a USDC ask the contract mints a new pair from the two payments. When a
 ///         share bid meets a share ask it burns the pair and pays both sellers. Otherwise shares change
 ///         hands. Every trade executes at the resting order's price.
 ///
@@ -33,14 +33,14 @@ interface IMirrorOracle {
 contract OutcomeBook {
     uint16 public constant ONE = 1000; // prices are thousandths of a dollar, 1..999
     uint64 public constant LOT = 1000; // share amounts are multiples of 0.001 share, so every cost is exact
-    uint64 public constant MIN_ORDER = 1_000_000; // 1 share (shares use 6 decimals, like USDG)
+    uint64 public constant MIN_ORDER = 1_000_000; // 1 share (shares use 6 decimals, like USDC)
     uint32 public constant VALUE_ONE = 1_000_000; // oracle values are millionths of a dollar
     uint16 public constant MAX_FEE_BPS = 200;
 
     uint8 public constant FLAG_IOC = 1; // fill what crosses, never rest
     uint8 public constant FLAG_POST = 2; // rest only, revert if it would trade
 
-    IERC20B public immutable usdg;
+    IERC20B public immutable usdc;
     IMirrorOracle public immutable oracle;
     address public immutable sink; // receives taker fees
     uint16 public immutable feeBps; // taker fee, charged on min(p, 1 - p) per share
@@ -50,7 +50,7 @@ contract OutcomeBook {
         uint64 amount; // shares still open
         uint16 price; // price of side 0
         bool isBid;
-        bool shares; // funded with shares of the opposite kind instead of USDG
+        bool shares; // funded with shares of the opposite kind instead of USDC
         uint64 market;
         uint64 prev;
         uint64 next;
@@ -64,8 +64,8 @@ contract OutcomeBook {
     }
 
     struct Market {
-        uint128 backing; // USDG held against outstanding shares
-        uint128 volume; // USDG paid for shares, both sides of mints counted once
+        uint128 backing; // USDC held against outstanding shares
+        uint128 volume; // USDC paid for shares, both sides of mints counted once
         uint64 trades;
         uint16 last; // last traded price of side 0
         bool listed; // already in marketList
@@ -79,13 +79,13 @@ contract OutcomeBook {
     mapping(uint64 => mapping(bool => uint256[4])) private _map; // one bit per price that has orders
     mapping(address => uint64[]) private _userOrders;
 
-    mapping(address => uint256) public cash; // USDG owned by an address inside the book
+    mapping(address => uint256) public cash; // USDC owned by an address inside the book
     mapping(uint64 => mapping(uint8 => mapping(address => uint256))) public sharesOf;
 
-    // Sums, so anyone can check: usdg.balanceOf(this) == totalCash + totalBacking + totalLocked
+    // Sums, so anyone can check: usdc.balanceOf(this) == totalCash + totalBacking + totalLocked
     uint256 public totalCash;
     uint256 public totalBacking;
-    uint256 public totalLocked; // USDG inside resting orders
+    uint256 public totalLocked; // USDC inside resting orders
 
     uint256 private _lock = 1;
 
@@ -107,10 +107,10 @@ contract OutcomeBook {
         _lock = 1;
     }
 
-    constructor(address usdg_, address oracle_, address sink_, uint16 feeBps_) {
-        require(usdg_ != address(0) && oracle_ != address(0) && sink_ != address(0), "zero address");
+    constructor(address usdc_, address oracle_, address sink_, uint16 feeBps_) {
+        require(usdc_ != address(0) && oracle_ != address(0) && sink_ != address(0), "zero address");
         require(feeBps_ <= MAX_FEE_BPS, "fee too high");
-        usdg = IERC20B(usdg_);
+        usdc = IERC20B(usdc_);
         oracle = IMirrorOracle(oracle_);
         sink = sink_;
         feeBps = feeBps_;
@@ -130,13 +130,13 @@ contract OutcomeBook {
         require(amount > 0 && cash[msg.sender] >= amount, "amount");
         cash[msg.sender] -= amount;
         totalCash -= amount;
-        require(usdg.transfer(msg.sender, amount), "transfer failed");
+        require(usdc.transfer(msg.sender, amount), "transfer failed");
         emit Withdraw(msg.sender, amount);
     }
 
     // ---------------------------------------------------------------- pairs
 
-    /// @notice Lock `amount` USDG and receive `amount` shares of each side.
+    /// @notice Lock `amount` USDC and receive `amount` shares of each side.
     function split(uint64 market, uint256 amount) external lock {
         require(amount > 0 && amount % LOT == 0, "amount");
         require(_status(market) == 0, "settling");
@@ -149,7 +149,7 @@ contract OutcomeBook {
         emit Split(market, msg.sender, amount);
     }
 
-    /// @notice Burn `amount` shares of each side and receive `amount` USDG. Works at any time.
+    /// @notice Burn `amount` shares of each side and receive `amount` USDC. Works at any time.
     function merge(uint64 market, uint256 amount) external lock {
         require(amount > 0 && amount % LOT == 0, "amount");
         sharesOf[market][0][msg.sender] -= amount;
@@ -174,7 +174,7 @@ contract OutcomeBook {
     ///         then the remainder rests in the book (unless FLAG_IOC).
     /// @param market    Hyperliquid outcome id
     /// @param isBid     true to bid for side 0, false to offer it
-    /// @param useShares fund a bid with side 1 shares, or an ask with side 0 shares; otherwise USDG
+    /// @param useShares fund a bid with side 1 shares, or an ask with side 0 shares; otherwise USDC
     /// @param price     price of side 0 in thousandths, 1..999
     /// @param amount    shares, a multiple of LOT, at least MIN_ORDER
     /// @param flags     FLAG_IOC or FLAG_POST or 0
@@ -188,8 +188,8 @@ contract OutcomeBook {
         uint8 give = isBid ? 1 : 0; // the side a share-funded order hands over
         if (useShares) sharesOf[market][give][msg.sender] -= amount;
 
-        uint256 spend; // USDG the taker owes
-        uint256 gain; // USDG the taker receives
+        uint256 spend; // USDC the taker owes
+        uint256 gain; // USDC the taker receives
         uint64 left = amount;
         {
             Market storage mk = markets[market];
@@ -259,7 +259,7 @@ contract OutcomeBook {
 
     // ---------------------------------------------------------------- settlement
 
-    /// @notice After the oracle is final: turn every share you hold in `market` into USDG.
+    /// @notice After the oracle is final: turn every share you hold in `market` into USDC.
     function redeem(uint64 market) external lock returns (uint256 payout) {
         (uint8 status, uint32 value,,,,) = oracle.reports(market);
         require(status == 3, "not final");
@@ -363,14 +363,14 @@ contract OutcomeBook {
         (status,,,,,) = oracle.reports(market);
     }
 
-    /// @dev USDG a USDG-funded order pays per `amount` shares: p for a bid, 1 - p for an ask. Exact.
+    /// @dev USDC a USDC-funded order pays per `amount` shares: p for a bid, 1 - p for an ask. Exact.
     function _cost(bool isBid, uint16 price, uint64 amount) private pure returns (uint256) {
         uint256 c = (uint256(amount) * price) / ONE;
         return isBid ? c : amount - c;
     }
 
     /// @dev Trade the taker against the first order at price `p` on the other side.
-    ///      Returns the shares traded, the USDG the taker owes and the USDG the taker receives.
+    ///      Returns the shares traded, the USDC the taker owes and the USDC the taker receives.
     function _fill(uint64 market, bool isBid, bool useShares, uint16 p, uint64 left) private returns (uint64 f, uint256 spend, uint256 gain) {
         Level storage lv = levels[market][!isBid][p];
         uint64 mid = lv.head;
@@ -383,8 +383,8 @@ contract OutcomeBook {
         bool askShares = isBid ? m.shares : useShares;
         address bidder = isBid ? msg.sender : maker;
         address asker = isBid ? maker : msg.sender;
-        uint256 makerGets; // USDG credited to the maker
-        uint256 unlocked; // USDG leaving the maker's resting order
+        uint256 makerGets; // USDC credited to the maker
+        uint256 unlocked; // USDC leaving the maker's resting order
         uint8 kind;
         if (!bidShares && !askShares) {
             // two buyers: their payments back a new pair
@@ -492,7 +492,7 @@ contract OutcomeBook {
         delete orders[id];
     }
 
-    /// @dev Take `amount` USDG from the caller: from cash in the book first, the rest from the wallet.
+    /// @dev Take `amount` USDC from the caller: from cash in the book first, the rest from the wallet.
     function _spend(uint256 amount) private {
         uint256 have = cash[msg.sender];
         if (have >= amount) {
@@ -506,7 +506,7 @@ contract OutcomeBook {
     }
 
     function _pull(uint256 amount) private {
-        require(usdg.transferFrom(msg.sender, address(this), amount), "transfer failed");
+        require(usdc.transferFrom(msg.sender, address(this), amount), "transfer failed");
     }
 
     function _lowestAsk(uint64 market) private view returns (uint16) {

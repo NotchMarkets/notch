@@ -65,8 +65,8 @@ const EMPTY = { bid: 0, ask: 0, last: 0, backing: '0', volume: '0', trades: 0, s
 export const snapOf = (id) => chain.snaps.get(id) || EMPTY;
 export async function readFixed() {
   if (fixed.done || !book) return;
-  const r = await readMany([[book, 'usdg'], [book, 'sink'], [book, 'feeBps'], [oracle, 'bond'], [oracle, 'window'], [oracle, 'ruling'], [oracle, 'arbiter']]);
-  Object.assign(fixed, { usdg: r[0], sink: r[1], feeBps: Number(r[2]), bond: r[3].toString(), window: Number(r[4]), ruling: Number(r[5]), arbiter: r[6], done: true });
+  const r = await readMany([[book, 'usdc'], [book, 'sink'], [book, 'feeBps'], [oracle, 'bond'], [oracle, 'window'], [oracle, 'ruling'], [oracle, 'arbiter']]);
+  Object.assign(fixed, { usdc: r[0], sink: r[1], feeBps: Number(r[2]), bond: r[3].toString(), window: Number(r[4]), ruling: Number(r[5]), arbiter: r[6], done: true });
 }
 async function refreshListed(count) {
   const from = chain.listed.length; if (count <= from) return;
@@ -143,8 +143,8 @@ function shared(max = 500) {
 }
 const FRESH = num('VIEW_MS', 1000), l2 = shared(), candles = shared(), markets = shared(), accounts = shared(1500);
 
-export const config = (extra) => ({ name: NAME, ticker: TICKER, chainId: CHAIN_ID, chainHex: '0x' + CHAIN_ID.toString(16), rpcUrl: PUBLIC_RPC, explorer: EXPLORER, network: NETWORK, gas: 'ETH',
-  book: BOOK, oracle: ORACLE, qfactory: QFACTORY, usdg: fixed.usdg || '', sink: fixed.sink || '', feeBps: fixed.feeBps ?? 100, bond: fixed.bond || '10000000', window: fixed.window || 7200, ruling: fixed.ruling || 259200, arbiter: fixed.arbiter || '',
+export const config = (extra) => ({ name: NAME, ticker: TICKER, chainId: CHAIN_ID, chainHex: '0x' + CHAIN_ID.toString(16), rpcUrl: PUBLIC_RPC, explorer: EXPLORER, network: NETWORK, gas: 'HYPE',
+  book: BOOK, oracle: ORACLE, qfactory: QFACTORY, usdc: fixed.usdc || '', sink: fixed.sink || '', feeBps: fixed.feeBps ?? 100, bond: fixed.bond || '10000000', window: fixed.window || 7200, ruling: fixed.ruling || 259200, arbiter: fixed.arbiter || '',
   token: TOKEN, site: SITE, x: X_URL, gh: GH_URL, ...extra, ...(process.env.DEV_KEY && !MAINNET ? { devKey: process.env.DEV_KEY } : {}) });
 
 const outView = (id) => { const d = known(id) || unknown(id); return { id, title: d.title, sides: d.sides, kind: d.kind || 'binary', fallback: !!d.fallback, hl: hlMid(id, 0), live: isLive(id), ...snapOf(id) }; };
@@ -186,7 +186,7 @@ async function hlResult(id) {
 const byMoney = (a, b) => Number(isLive(b)) - Number(isLive(a)) || Number(BigInt(snapOf(b).backing) - BigInt(snapOf(a).backing));
 export const accountView = (who, fresh) => accounts(who, fresh ? -1 : FRESH, async () => {
   if (indexed) await readBookLog().catch(() => {}); else { await readFixed(); await refreshListed(Number(await book.marketCount())); }
-  const [cash, orderIds, wallet, allowance, owed] = await readMany([[book, 'cash', [who]], [book, 'ordersOf', [who]], [erc20(fixed.usdg), 'balanceOf', [who]], [erc20(fixed.usdg), 'allowance', [who, BOOK]], [oracle, 'owed', [who]]]);
+  const [cash, orderIds, wallet, allowance, owed] = await readMany([[book, 'cash', [who]], [book, 'ordersOf', [who]], [erc20(fixed.usdc), 'balanceOf', [who]], [erc20(fixed.usdc), 'allowance', [who, BOOK]], [oracle, 'owed', [who]]]);
   // the markets this address has touched; until the events are read, the markets anyone has used
   const mine = (indexed ? [...(touched.get(who.toLowerCase()) || [])] : [...chain.listed]).sort(byMoney).slice(0, 600), ids = [...orderIds].slice(-400).map(Number);
   const [snaps, os] = await Promise.all([readMany(mine.map((id) => [book, 'snapshot', [id, who]])), readMany(ids.map((id) => [book, 'orders', [id]]))]);

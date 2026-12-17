@@ -56,7 +56,7 @@ async function api(req, res, u, q) {
   const fresh = q.has('fresh') && allow('f:' + ip, 60, 60e3); // right after a transaction the app asks for a new reading
   if (u === '/api/trades') return json(req, res, 200, await tradesView());
   if (u === '/api/keeper') return json(req, res, 200, { address: keeper?.address || '', arbiter: !!arbiter, log: notes.slice(-40).reverse() });
-  if (u === '/api/gas') { const wei = await gasPrice(), eth = Number(mirror.mids.ETH) || null; return json(req, res, 200, { wei: wei.toString(), eth, order: MAINNET && eth ? sayCents((ORDER_GAS * Number(wei) * eth) / 1e16) : null }); }
+  if (u === '/api/gas') { const wei = await gasPrice(), hype = Number(mirror.mids.HYPE) || null; return json(req, res, 200, { wei: wei.toString(), hype, order: MAINNET && hype ? sayCents((ORDER_GAS * Number(wei) * hype) / 1e16) : null }); }
   let m;
   if ((m = /^\/api\/market\/(\d{1,12})$/.exec(u))) return json(req, res, 200, await marketView(Number(m[1]), fresh));
   if ((m = /^\/api\/account\/(0x[0-9a-fA-F]{40})$/.exec(u))) { needBook(); return json(req, res, 200, await accountView(ethers.getAddress(m[1].toLowerCase()), fresh)); }

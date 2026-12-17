@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market · NOTCH</title>
-<meta name="description" content="One Hyperliquid outcome with its own order book on Robinhood Chain: both books side by side, the price history, the rules and the settlement.">
-<meta name="theme-color" content="#040604"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="One Hyperliquid outcome with its own order book on Elysium: both books side by side, the price history, the rules and the settlement.">
+<meta name="theme-color" content="#030c0a"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 </head><body>
 <main class="app">
@@ -11,13 +11,13 @@
   <section class="panel gauge" aria-label="Prices">
     <div class="ends" id="ends"></div>
     <div class="rule none" id="rule"><div class="sc"></div><div class="b"></div></div>
-    <div class="kv"><div><span id="kBid">Bid here</span><b id="vBid">…</b></div><div><span id="kAsk">Offer here</span><b id="vAsk">…</b></div><div><span>Traded here</span><b id="vVol">…</b></div><div><span>USDG behind shares</span><b id="vBack">…</b></div></div>
+    <div class="kv"><div><span id="kBid">Bid here</span><b id="vBid">…</b></div><div><span id="kAsk">Offer here</span><b id="vAsk">…</b></div><div><span>Traded here</span><b id="vVol">…</b></div><div><span>USDC behind shares</span><b id="vBack">…</b></div></div>
   </section>
 
   <div class="trade">
     <div class="col">
       <section class="panel"><div class="hd"><span id="chartCap">Hyperliquid's price, 3 days</span><span class="key" id="chartKey" hidden><i></i>trades here</span></div><div class="pad"><div class="plot" id="plot"></div><p class="dim" id="chartNone" hidden></p></div></section>
-      <section class="panel"><div class="books"><div><div class="hd"><span>Book on Robinhood Chain</span><span>shares</span></div><div class="bk" id="ours"></div></div><div><div class="hd"><span>Hyperliquid</span><span>shares</span></div><div class="bk" id="theirs"></div></div></div></section>
+      <section class="panel"><div class="books"><div><div class="hd"><span>Book on Elysium</span><span>shares</span></div><div class="bk" id="ours"></div></div><div><div class="hd"><span>Hyperliquid</span><span>shares</span></div><div class="bk" id="theirs"></div></div></div></section>
       <section class="panel"><div class="hd"><span>Settlement</span><span id="setCap"></span></div><div class="steps" id="steps"></div><div class="rules" id="setText"></div><div class="acts" id="acts" hidden></div></section>
       <section class="panel" id="sibP" hidden><div class="hd"><span>Other outcomes of this question</span><span>Hyperliquid, then bid / offer here</span></div><div class="mini" id="sib"></div></section>
       <section class="panel"><div class="hd"><span>Trades here</span><span id="trN"></span></div><div class="mini" id="trades"></div></section>
@@ -74,28 +74,28 @@ function bookHtml(a, b, fmt, sz, click) {
 }
 function chart() {
   const marks = m.trades.filter((t) => t.at).map((t) => ({ at: t.at, price: (side === 0 ? t.price : 1000 - t.price) / 1000, size: sh(t.amount) }));
-  const ok = plot.set({ line: (m.candles || []).map(([t, c]) => [t, side === 0 ? c : 1 - c]), marks, color: side === 0 ? '#00c805' : '#dfeee2', label: `Hyperliquid's price of ${m.sides[side]} over three days` });
+  const ok = plot.set({ line: (m.candles || []).map(([t, c]) => [t, side === 0 ? c : 1 - c]), marks, color: side === 0 ? '#50e3c2' : '#dff9f1', label: `Hyperliquid's price of ${m.sides[side]} over three days` });
   $('chartCap').textContent = `Hyperliquid's price of ${m.sides[side]}, 3 days`; show($('chartKey'), ok && marks.length); show($('chartNone'), !ok); $('chartNone').textContent = m.live ? 'Not enough trades on Hyperliquid yet to draw a line.' : 'Hyperliquid no longer serves the price history of this outcome.';
 }
 /** Where the market stands, and what anyone can do to move it on. */
 function settlement() {
   const r = m.report, st = r ? r.status : 0, hv = m.hlValue, t = r ? r.at * 1000 : 0, closes = t + cfg.window * 1000, over = r && Date.now() >= closes, bond = usd(cfg.bond || 0, 0), win = cfg.window ? span(cfg.window) : '2 hours';
   const step = (on, done, title, text) => `<div class="${on ? 'on' : done ? 'done' : ''}"><b>${title}</b>${text}</div>`;
-  put($('steps'), step(st === 0, st > 0, m.live ? 'Trading' : 'Ended', m.live ? 'on both books' : 'on Hyperliquid') + step(st === 1 || st === 2, st === 3, st === 2 ? 'Challenged' : 'Reported', st ? `with ${st === 2 ? 'two bonds' : 'a ' + bond + ' USDG bond'}` : 'after Hyperliquid settles') + step(false, st === 3, st === 2 ? 'Arbiter' : 'Window', st === 2 ? `has ${span(cfg.ruling || 259200)} to rule` : `${win} to challenge`) + step(st === 3, false, 'Final', st === 3 ? 'shares redeem for USDG' : 'shares pay out'));
+  put($('steps'), step(st === 0, st > 0, m.live ? 'Trading' : 'Ended', m.live ? 'on both books' : 'on Hyperliquid') + step(st === 1 || st === 2, st === 3, st === 2 ? 'Challenged' : 'Reported', st ? `with ${st === 2 ? 'two bonds' : 'a ' + bond + ' USDC bond'}` : 'after Hyperliquid settles') + step(false, st === 3, st === 2 ? 'Arbiter' : 'Window', st === 2 ? `has ${span(cfg.ruling || 259200)} to rule` : `${win} to challenge`) + step(st === 3, false, 'Final', st === 3 ? 'shares redeem for USDC' : 'shares pay out'));
   $('setCap').textContent = ['Open', 'Reported', 'Challenged', 'Final'][st]; const acts = []; let text;
-  if (!cfg.book) text = 'Trading opens when the contracts are on Robinhood Chain. Until then this page shows the market as Hyperliquid lists it.';
+  if (!cfg.book) text = 'Trading opens when the contracts are on Elysium. Until then this page shows the market as Hyperliquid lists it.';
   else if (st === 0) {
-    if (m.live) text = `When Hyperliquid settles this outcome, anyone can report the result to the oracle with a ${bond} USDG bond. Trading here closes the moment a result is reported.`;
+    if (m.live) text = `When Hyperliquid settles this outcome, anyone can report the result to the oracle with a ${bond} USDC bond. Trading here closes the moment a result is reported.`;
     else if (m.unknown) text = 'Hyperliquid has no record of an outcome with this number.';
     else if (hv === null) text = 'Hyperliquid has taken this outcome off its list and has not published a result yet. Once it does, anyone can report it here.';
-    else { text = `Hyperliquid settled this outcome: ${pays(hv)}. Anyone can carry that result here, and the ${bond} USDG bond comes back once it is final.`; acts.push(['report', 'Report this result', hv]); }
+    else { text = `Hyperliquid settled this outcome: ${pays(hv)}. Anyone can carry that result here, and the ${bond} USDC bond comes back once it is final.`; acts.push(['report', 'Report this result', hv]); }
   } else if (st === 1) {
     text = `${short(r.reporter)} reported that ${pays(r.value)}. ${hv === null ? (m.live ? 'Hyperliquid has not settled this outcome yet. ' : '') : hv === r.value ? 'That matches Hyperliquid. ' : `Hyperliquid says ${pays(hv)}. `}${over ? `The ${win} to challenge it are over.` : `It becomes final ${until(closes)} unless somebody challenges it.`}`;
     const wrong = hv === null ? m.live : hv !== r.value; if (!over && wrong) acts.push(['challenge', 'Challenge this report', hv ?? (r.value === 500000 ? 0 : 500000)]); if (over && hv === r.value) acts.push(['finalize', 'Make it final']);
   } else if (st === 2) {
     const end = t + cfg.ruling * 1000; text = `Reported as: ${pays(r.value)}. ${short(r.challenger)} challenged it with: ${pays(r.counter)}. The arbiter rules for the value Hyperliquid published. If it has not ruled by ${when(end)}, anyone can settle the market at 50¢ a side.`;
     if (Date.now() >= end) acts.push(['timeout', 'Settle at 50¢ a side']);
-  } else text = `${pays(r.value)}. Redeem turns your shares into USDG whenever you like.`;
+  } else text = `${pays(r.value)}. Redeem turns your shares into USDC whenever you like.`;
   put($('setText'), text); show($('acts'), acts.length); put($('acts'), acts.map(([fn, t, v]) => `<button class="btn ${fn === 'challenge' ? 'sell' : 'solid'}" data-fn="${fn}" ${v === undefined ? '' : `data-v="${v}"`}>${t}</button>`).join(''));
 }
 /** What the ticket says right now: whole tenths of a cent, whole thousandths of a share. */
@@ -104,20 +104,20 @@ const line = (k, v, c = '') => `<div>${k}<b class="${c}">${v}</b></div>`, worth 
 /** The ticket of a market that takes no more orders: what it pays, or what it is waiting for. */
 function over(st, b) {
   const has = held(0) + held(1) > 0n, fin = st === 3; b.className = 'btn wide solid';
-  put($('sum'), `<h3>${fin ? 'Settled' : st > 0 ? 'Settling' : 'Closed'}</h3>` + (fin ? m.sides.map((s, i) => line(`${esc(s)} pays`, exact((i === 0 ? m.value : 1e6 - m.value) * 100) + '¢ a share')).join('') + (has ? line('You receive', usd(worth()) + ' USDG', 'up') : '')
-    : `<p>${st > 0 ? 'Trading closed here when the result was reported. Once it is final, shares redeem for USDG. Until then pairs can be merged and open orders cancelled.' : m.unknown ? 'Hyperliquid has no outcome with this number, so there is nothing to trade.' : 'Hyperliquid has ended this outcome, so this page takes no new orders. Pairs can be merged and open orders cancelled.'}</p>`));
+  put($('sum'), `<h3>${fin ? 'Settled' : st > 0 ? 'Settling' : 'Closed'}</h3>` + (fin ? m.sides.map((s, i) => line(`${esc(s)} pays`, exact((i === 0 ? m.value : 1e6 - m.value) * 100) + '¢ a share')).join('') + (has ? line('You receive', usd(worth()) + ' USDC', 'up') : '')
+    : `<p>${st > 0 ? 'Trading closed here when the result was reported. Once it is final, shares redeem for USDC. Until then pairs can be merged and open orders cancelled.' : m.unknown ? 'Hyperliquid has no outcome with this number, so there is nothing to trade.' : 'Hyperliquid has ended this outcome, so this page takes no new orders. Pairs can be merged and open orders cancelled.'}</p>`));
   b.textContent = !fin ? (st > 0 ? 'Settling' : m.unknown ? 'Not on Hyperliquid' : 'Ended on Hyperliquid') : !wallet.account ? 'Connect to redeem' : has ? 'Redeem' : 'You hold no shares here'; b.disabled = busy || !fin || (!!wallet.account && !has);
 }
 function summary() {
   const o = order(), have = held(side), name = esc(m.sides[side]), split = act === 'split', b = $('go'), st = m.report ? m.report.status : 0, ended = !!cfg.book && (st > 0 || !m.live); let out = ''; show($('form'), !ended); $('ticket').classList.toggle('ended', ended); if (ended) return over(st, b);
   $('segAct').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.a === act)); $('segTif').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.f === tif));
-  show($('segSide'), !split); show($('pxBox'), !split); show($('tifBox'), !split); $('qtyL').textContent = split ? 'Amount to split' : 'Shares'; $('qtyU').textContent = split ? 'USDG' : 'shares';
+  show($('segSide'), !split); show($('pxBox'), !split); show($('tifBox'), !split); $('qtyL').textContent = split ? 'Amount to split' : 'Shares'; $('qtyU').textContent = split ? 'USDC' : 'shares';
   $('qJoin').textContent = act === 'sell' ? 'Join the offer' : 'Join the bid'; show($('qMax'), acct && (act === 'sell' ? have > 0n : BigInt(acct.cash) + BigInt(acct.wallet) >= 1_000_000n)); $('qMax').textContent = act === 'sell' ? 'All I hold' : 'Max';
-  if (split) out = o.ok ? line('You pay', usd(o.n) + ' USDG') + line('You get', `${sh(o.n)} ${esc(m.sides[0])} and ${sh(o.n)} ${esc(m.sides[1])}`, 'w') + line('Fee', 'none') : '<p>Turn USDG into the same number of shares of both sides, with no fee. Sell the side you do not want, or merge them back at any time.</p>';
-  else if (!o.ok) out = `<p>${act === 'buy' ? `Each share of ${name} pays 1 USDG if it wins and nothing if it loses.` : `You hold ${sh(have)} shares of ${name}.`}</p>`;
+  if (split) out = o.ok ? line('You pay', usd(o.n) + ' USDC') + line('You get', `${sh(o.n)} ${esc(m.sides[0])} and ${sh(o.n)} ${esc(m.sides[1])}`, 'w') + line('Fee', 'none') : '<p>Turn USDC into the same number of shares of both sides, with no fee. Sell the side you do not want, or merge them back at any time.</p>';
+  else if (!o.ok) out = `<p>${act === 'buy' ? `Each share of ${name} pays 1 USDC if it wins and nothing if it loses.` : `You hold ${sh(have)} shares of ${name}.`}</p>`;
   else {
     const opp = (act === 'buy' ? asks() : bids())[0], hits = opp && (act === 'buy' ? opp[0] <= o.q : opp[0] >= o.q), fee = tif === 2 || !hits ? 0n : o.fee;
-    out = act === 'buy' ? line('You pay', usd(o.cost) + ' USDG') + line('Fee, at most', usd(fee, fee ? 3 : 2) + ' USDG') + line(`Pays if ${name} wins`, usd(o.n) + ' USDG') + line('Profit if it wins', `+${usd(o.n - o.cost - fee)} USDG`, 'up') : line('You receive', usd(o.cost - fee) + ' USDG') + line('Fee, at most', usd(fee, fee ? 3 : 2) + ' USDG') + line('You hold', `${sh(have)} ${name}`);
+    out = act === 'buy' ? line('You pay', usd(o.cost) + ' USDC') + line('Fee, at most', usd(fee, fee ? 3 : 2) + ' USDC') + line(`Pays if ${name} wins`, usd(o.n) + ' USDC') + line('Profit if it wins', `+${usd(o.n - o.cost - fee)} USDC`, 'up') : line('You receive', usd(o.cost - fee) + ' USDC') + line('Fee, at most', usd(fee, fee ? 3 : 2) + ' USDC') + line('You hold', `${sh(have)} ${name}`);
     out += line('Right now it', hits ? (tif === 2 ? 'would trade, so it is refused' : 'trades') : tif === 1 ? 'finds nothing and is cancelled' : 'rests in the book', 'w');
   }
   put($('sum'), (cfg.book && m.expiry && m.expiry < Date.now() ? '<p class="late">Time is up on this market. Until its result is reported here, orders can still fill.</p>' : '') + out);
@@ -129,7 +129,7 @@ function paint() {
   $('title').textContent = m.questionTitle || m.title; $('sub').textContent = m.questionTitle ? m.title : '';
   gauge(); chart(); settlement(); const A = asks(), B = bids(), h = hlOf(side), best = act === 'sell' ? B[0] : A[0];
   put($('segSide'), m.sides.map((s, i) => `<button data-s="${i}" class="${i === side ? 'on' : ''}">${esc(s)}</button>`).join(''));
-  put($('ours'), state() ? '<div class="none">Trading closed here when the result was reported. An order still open can only be cancelled, and returns what it locks.</div>' : cfg.book ? bookHtml(A, B, cents, sh, true) : '<div class="none">Opens when the contracts are on Robinhood Chain.</div>');
+  put($('ours'), state() ? '<div class="none">Trading closed here when the result was reported. An order still open can only be cancelled, and returns what it locks.</div>' : cfg.book ? bookHtml(A, B, cents, sh, true) : '<div class="none">Opens when the contracts are on Elysium.</div>');
   const hb = m.hlBook, f = (x) => x.map(([p, a]) => [1 - p, a]);
   put($('theirs'), hb ? bookHtml(side === 0 ? hb.asks : f(hb.bids), side === 0 ? hb.bids : f(hb.asks), (p) => (p * 100).toFixed(1) + '¢', (a) => Number(a).toLocaleString('en-US', { maximumFractionDigits: 0 }), false) : `<div class="none">${m.live ? 'Hyperliquid did not answer just now.' : 'This outcome no longer trades on Hyperliquid.'}</div>`);
   show($('sibP'), m.siblings.length); put($('sib'), m.siblings.map((s) => `<a class="it ${s.id === id ? 'on' : ''}" href="/market?id=${s.id}"><span>${esc(s.title)}</span><span>${hlc(s.hl)}</span><span class="dim">${s.bid || s.ask ? cents(s.bid) + ' / ' + cents(s.ask) : 'no orders'}</span></a>`).join(''));
@@ -139,8 +139,8 @@ function paint() {
   if (!touched && !$('px').value && act !== 'split') { if (best) $('px').value = (best[0] / 10).toFixed(1); else if (h > 0.001 && h < 0.999) $('px').value = (Math.round(h * 1000) / 10).toFixed(1); }
   const p = acct?.positions.find((x) => x.id === id), os = acct ? acct.orders.filter((o) => o.market === id) : [], fin = m.status === 3; show($('posP'), p); show($('ordP'), os.length);
   if (p) { const a = BigInt(p.side0), b = BigInt(p.side1), pairs = a < b ? a : b;
-    put($('pos'), [a, b].map((v, i) => (v > 0n ? `<div class="it"><span>${esc(m.sides[i])}<small>${fin ? `pays ${exact((i === 0 ? m.value : 1e6 - m.value) * 100)}¢ a share` : 'pays 1 USDG a share if it wins'}</small></span><span>${sh(v)}</span><span></span></div>` : '')).join('')
-      + (!fin && pairs > 0n ? `<div class="it"><span>Merge<small>one share of each side is worth exactly 1 USDG</small></span><span>${sh(pairs)}</span><button class="x" data-do="merge" data-n="${pairs}">Merge</button></div>` : '')); }
+    put($('pos'), [a, b].map((v, i) => (v > 0n ? `<div class="it"><span>${esc(m.sides[i])}<small>${fin ? `pays ${exact((i === 0 ? m.value : 1e6 - m.value) * 100)}¢ a share` : 'pays 1 USDC a share if it wins'}</small></span><span>${sh(v)}</span><span></span></div>` : '')).join('')
+      + (!fin && pairs > 0n ? `<div class="it"><span>Merge<small>one share of each side is worth exactly 1 USDC</small></span><span>${sh(pairs)}</span><button class="x" data-do="merge" data-n="${pairs}">Merge</button></div>` : '')); }
   put($('ord'), os.map((o) => { const t = orderText(o); return `<div class="it"><span>${t.verb} ${esc(t.name)}<small>order ${o.id}</small></span><span>${sh(o.amount)} at ${cents(t.price)}</span><button class="x" data-c="${o.id}">Cancel</button></div>`; }).join('')); show($('cAll'), os.length > 1);
   summary();
 }
@@ -172,7 +172,7 @@ on('pos', '[data-do]', (d) => run(() => send('Merge', () => wallet.book.merge(id
 on('ord', '[data-c]', (d) => run(() => send('Cancel order', () => wallet.book.cancel(+d.c)))); $('cAll').onclick = () => run(() => send('Cancel orders', () => wallet.book.cancelMany(acct.orders.filter((o) => o.market === id).map((o) => o.id))));
 on('acts', '[data-fn]', (d) => {
   if (!wallet.account) return connect(); if (d.v === undefined) return run(() => send(d.fn === 'finalize' ? 'Make it final' : 'Settle', () => wallet.oracle[d.fn](id)));
-  if (BigInt(acct?.wallet || 0) < BigInt(cfg.bond)) return toast(`The bond is ${usd(cfg.bond, 0)} USDG and has to be in your wallet.`, true);
+  if (BigInt(acct?.wallet || 0) < BigInt(cfg.bond)) return toast(`The bond is ${usd(cfg.bond, 0)} USDC and has to be in your wallet.`, true);
   run(() => pull(d.fn === 'report' ? 'Report the result' : 'Challenge the report', cfg.bond, wallet.oracle, d.fn, [id, +d.v]));
 });
 wallet.onChange(() => (loading ? loading.then(load) : load()));

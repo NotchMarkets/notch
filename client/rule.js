@@ -19,8 +19,8 @@ export function createRule(canvas, o = {}) {
   const scene = new Scene(), cam = new PerspectiveCamera(c.fov, 1, 0.5, 120);
 
   // ---- what the steel reflects: tall soft panels behind the camera, so the sheen slides along the rule as the view moves
-  { const s = new Scene(); s.background = new Color(0x010201); const panel = (col, k, w, h, az, el, d = 9) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(col).multiplyScalar(k), side: DoubleSide })); m.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); m.lookAt(0, 0, 0); s.add(m); };
-    panel(0xeafff0, 5.2, 1.3, 10, -0.5, 0.1); panel(0xd6ffe0, 2.2, 3.2, 10, 0.2, 0.2); panel(0xeafff0, 3.6, 0.6, 10, 0.78, 0); panel(0xbfffd0, 1.6, 3, 10, -1.25, 0.1); panel(0xf4fff6, 7, 18, 3.4, 0, 1.15); panel(0x00c805, 4, 18, 3, 0, -1.15); panel(0xeafff0, 2.4, 3, 9, 1.6, 0.2); panel(0x00c805, 0.5, 16, 1.2, Math.PI, 0.1); panel(0xeafff0, 1.6, 3, 0.5, Math.PI - 0.5, 0.3);
+  { const s = new Scene(); s.background = new Color(0x010303); const panel = (col, k, w, h, az, el, d = 9) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(col).multiplyScalar(k), side: DoubleSide })); m.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); m.lookAt(0, 0, 0); s.add(m); };
+    panel(0xeafffa, 5.2, 1.3, 10, -0.5, 0.1); panel(0xd6fff5, 2.2, 3.2, 10, 0.2, 0.2); panel(0xeafffa, 3.6, 0.6, 10, 0.78, 0); panel(0xbffff0, 1.6, 3, 10, -1.25, 0.1); panel(0xf4fffc, 7, 18, 3.4, 0, 1.15); panel(0x50e3c2, 2.7, 18, 3, 0, -1.15); panel(0xeafffa, 2.4, 3, 9, 1.6, 0.2); panel(0x50e3c2, 0.34, 16, 1.2, Math.PI, 0.1); panel(0xeafffa, 1.6, 3, 0.5, Math.PI - 0.5, 0.3);
     const pm = new PMREMGenerator(R); scene.environment = pm.fromScene(s, 0.03).texture; pm.dispose(); }
 
   // ---- engraving: cents along the outer edges, the two scales running in opposite directions
@@ -28,20 +28,20 @@ export function createRule(canvas, o = {}) {
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
     let seed = low ? 7 : 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // brushed steel
     for (let i = 0; i < 2600; i++) { const a = rnd() * 0.1; g.fillStyle = rnd() > 0.45 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; g.fillRect(rnd() * W * 1.2 - W * 0.2, rnd() * H, (0.05 + rnd() * 0.5) * W, 0.7 + rnd() * 1.4); }
-    if (c.engrave) { const ink = '#dfeee2'; for (const q of [g, e]) { q.save(); if (low) { q.translate(0, H); q.scale(1, -1); } q.fillStyle = ink; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
+    if (c.engrave) { const ink = '#dff9f1'; for (const q of [g, e]) { q.save(); if (low) { q.translate(0, H); q.scale(1, -1); } q.fillStyle = ink; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
         const edge = (h) => (low ? H - h : 0); // the outer edge is up on one half and down on the other
         for (let i = 0; i <= 100; i++) { const x = W / 2 + at(i / 100) * px, major = i % 10 === 0, mid = i % 5 === 0, h = k * (major ? 0.3 : mid ? 0.2 : 0.12), w = major ? 0.034 * px : 0.02 * px; q.globalAlpha = major ? 1 : mid ? 0.8 : 0.5; q.fillRect(x - w / 2, edge(h), w, h);
           if (major) { const t = String(low ? 100 - i : i); q.globalAlpha = 1; q.font = `700 ${k * 0.29}px Shoulders, "Arial Narrow", sans-serif`; q.save(); q.translate(x, low ? H - k * 0.37 : k * 0.6); q.scale(px / (k / 1) , 1); q.fillText(t, 0, 0); q.restore(); } }
         q.restore(); } }
     const tex = (n) => { const t = new CanvasTexture(n); t.colorSpace = SRGBColorSpace; t.anisotropy = R.capabilities.getMaxAnisotropy(); t.minFilter = LinearMipmapLinearFilter; t.repeat.set(1 / c.length, 1 / c.half); t.offset.set(0.5, 0); return t; };
     return { map: tex(cv), emissiveMap: tex(em) }; };
-  const steelMat = (extra) => { const m = new MeshStandardMaterial({ color: 0x39423c, metalness: 0.96, roughness: 0.32, envMapIntensity: 0.86, ...extra });
+  const steelMat = (extra) => { const m = new MeshStandardMaterial({ color: 0x394240, metalness: 0.96, roughness: 0.32, envMapIntensity: 0.86, ...extra });
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vM=normalize(mat3(modelMatrix)*normal);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vM; uniform float uDepth; ${NOISE} ${LIT}
-        vec3 leak(vec3 p, vec3 n){ vec2 d=vec2(-p.y,.5*uDepth-.45-p.z); float r=length(d), f=max(dot(n.yz,d/max(r,1e-3)),0.), wall=abs(n.x)*exp(-abs(p.y)*1.3); float e=lit(p.x)*(f/(.12+r*r*1.6)+wall*1.5)+spot(p.x)*wall*2.2; return vec3(.0,.578,.0015)*e*.55+vec3(.5,.75,.5)*max(e-2.2,0.)*.12; }`)
+        vec3 leak(vec3 p, vec3 n){ vec2 d=vec2(-p.y,.5*uDepth-.45-p.z); float r=length(d), f=max(dot(n.yz,d/max(r,1e-3)),0.), wall=abs(n.x)*exp(-abs(p.y)*1.3); float e=lit(p.x)*(f/(.12+r*r*1.6)+wall*1.5)+spot(p.x)*wall*2.2; return vec3(.055,.525,.37)*e*.55+vec3(.5,.75,.68)*max(e-2.2,0.)*.12; }`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=.55+.45*clamp(uPow,0.,1.); totalEmissiveRadiance+=leak(vW,normalize(vM));').replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;'); }; return m; };
-  const paint = (i) => (c.colors ? { color: c.colors[i], metalness: 0.62 } : {}), sides = [0, 1].map((i) => steelMat({ roughness: 0.3, ...paint(i) })), caps = [face(false), face(true)].map((t, i) => steelMat({ map: t.map, emissiveMap: t.emissiveMap, emissive: new Color(0xbfe9c6), emissiveIntensity: c.engrave ? 0.5 : 0, ...paint(i) }));
+  const paint = (i) => (c.colors ? { color: c.colors[i], metalness: 0.62 } : {}), sides = [0, 1].map((i) => steelMat({ roughness: 0.3, ...paint(i) })), caps = [face(false), face(true)].map((t, i) => steelMat({ map: t.map, emissiveMap: t.emissiveMap, emissive: new Color(0xbfe9df), emissiveIntensity: c.engrave ? 0.5 : 0, ...paint(i) }));
 
   const rig = new Group(), halves = [0, 1].map((i) => { const m = new Mesh(new BufferGeometry(), [caps[i], sides[i]]); if (i) m.rotation.x = Math.PI; rig.add(m); return m; }); scene.add(rig);
   let prices = [];
@@ -74,10 +74,10 @@ export function createRule(canvas, o = {}) {
   const up = pass('uniform sampler2D t,b; uniform vec2 px; uniform float k; void main(){ float s=texture2D(t,u).r*4.; s+=(texture2D(t,u+px*vec2(-1.,0.)).r+texture2D(t,u+px*vec2(1.,0.)).r+texture2D(t,u+px*vec2(0.,-1.)).r+texture2D(t,u+px*vec2(0.,1.)).r)*2.; s+=texture2D(t,u+px*vec2(-1.,-1.)).r+texture2D(t,u+px*vec2(1.,-1.)).r+texture2D(t,u+px*vec2(-1.,1.)).r+texture2D(t,u+px*vec2(1.,1.)).r; gl_FragColor=vec4(texture2D(b,u).r+s/16.*k,0.,0.,1.); }', { t: { value: null }, b: { value: null }, px: { value: V() }, k: { value: 0.9 } });
   const beam = pass('uniform sampler2D t; uniform vec2 st; uniform float fall; void main(){ float s=texture2D(t,u).r,w=1.; for(int i=1;i<5;i++){ float f=pow(fall,float(i)); vec2 o=st*float(i); s+=(texture2D(t,u+o).r+texture2D(t,u-o).r)*f; w+=2.*f; } gl_FragColor=vec4(s/w,0.,0.,1.); }', { t: { value: null }, st: { value: V() }, fall: { value: 0.9 } });
   const grade = pass(`uniform sampler2D a,bl,be; uniform float uFlat,uT,kb,ks,vig;
-    vec3 ramp(float x){ vec3 c=mix(vec3(0.),vec3(0.,.016,.001),smoothstep(0.,.06,x)); c=mix(c,vec3(0.,.11,.003),smoothstep(.03,.22,x)); c=mix(c,vec3(0.,.578,.0015),smoothstep(.16,.8,x)); c=mix(c,vec3(.34,1.,.37),smoothstep(.95,1.9,x)); return mix(c,vec3(.93,1.,.94),smoothstep(1.7,3.6,x)); }
+    vec3 ramp(float x){ vec3 c=mix(vec3(0.),vec3(.002,.021,.015),smoothstep(0.,.06,x)); c=mix(c,vec3(.015,.146,.103),smoothstep(.03,.22,x)); c=mix(c,vec3(.08,.768,.54),smoothstep(.16,.8,x)); c=mix(c,vec3(.318,1.,.797),smoothstep(.95,1.9,x)); return mix(c,vec3(.93,1.,.975),smoothstep(1.7,3.6,x)); }
     vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); } vec3 enc(vec3 c){ return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); }
     float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453); }
-    void main(){ vec2 q=u-.5; vec4 A=texture2D(a,u); float E=A.a+texture2D(bl,u).r*kb+texture2D(be,u).r*ks; vec3 c=film(A.rgb*(1.-vig*dot(q,q)*1.5))+ramp(E); c=enc(min(c,1.)); c+=(hash(gl_FragCoord.xy)-.5)*.018; gl_FragColor=vec4(mix(c,vec3(0.,200.,5.)/255.,uFlat),1.); }`,
+    void main(){ vec2 q=u-.5; vec4 A=texture2D(a,u); float E=A.a+texture2D(bl,u).r*kb+texture2D(be,u).r*ks; vec3 c=film(A.rgb*(1.-vig*dot(q,q)*1.5))+ramp(E); c=enc(min(c,1.)); c+=(hash(gl_FragCoord.xy)-.5)*.018; gl_FragColor=vec4(mix(c,vec3(80.,227.,194.)/255.,uFlat),1.); }`,
   { a: { value: null }, bl: { value: null }, be: { value: null }, uFlat: { value: 0 }, uT: { value: 0 }, kb: { value: 0.55 }, ks: { value: 1.5 }, vig: { value: 0.55 } });
 
   let T = null, W = 0, H = 0, w = 0, h = 0, dpr = 1;

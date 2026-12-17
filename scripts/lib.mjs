@@ -5,11 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { ethers } from 'ethers';
 
-export const U = 1_000_000n; // one USDG, and one share
-/** Deployment defaults: 10 USDG bond, 2 hour challenge window, 3 days for the arbiter, 1% taker fee on min(p, 1 - p). */
+export const U = 1_000_000n; // one USDC, and one share
+/** Deployment defaults: 10 USDC bond, 2 hour challenge window, 3 days for the arbiter, 1% taker fee on min(p, 1 - p). */
 export const DEFAULTS = { bond: 10n * U, window: 7200, ruling: 259200, feeBps: 100 };
-/** USDG (Global Dollar) on Robinhood Chain. */
-export const USDG = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168', RPC = 'https://rpc.mainnet.chain.robinhood.com';
+/** USDC on Elysium, bridged from Circle's USDC on HyperEVM. */
+export const USDC = '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65', RPC = 'https://rpc.elysium.kinetiq.xyz';
 
 const FILE = { HashAccountFactory: 'HashAccount' };
 export const artifact = (n) => {
@@ -24,13 +24,13 @@ export async function deployOne(signer, n, args = [], log = () => {}) {
   const at = await c.getAddress(); log(`${n} deployed at ${at}`); return { at, block: rc.blockNumber };
 }
 
-/** Deploys MirrorOracle, OutcomeBook and HashAccountFactory. Pass `usdg: null` to deploy a stand-in token on a local chain. */
-export async function deployAll(signer, { usdg, arbiter, sink, bond = DEFAULTS.bond, window = DEFAULTS.window, ruling = DEFAULTS.ruling, feeBps = DEFAULTS.feeBps, log = () => {} }) {
-  if (!usdg) usdg = (await deployOne(signer, 'MockUSDG', [], log)).at;
-  const oracle = await deployOne(signer, 'MirrorOracle', [usdg, bond, window, ruling, arbiter, sink], log);
-  const book = await deployOne(signer, 'OutcomeBook', [usdg, oracle.at, sink, feeBps], log);
+/** Deploys MirrorOracle, OutcomeBook and HashAccountFactory. Pass `usdc: null` to deploy a stand-in token on a local chain. */
+export async function deployAll(signer, { usdc, arbiter, sink, bond = DEFAULTS.bond, window = DEFAULTS.window, ruling = DEFAULTS.ruling, feeBps = DEFAULTS.feeBps, log = () => {} }) {
+  if (!usdc) usdc = (await deployOne(signer, 'MockUSDC', [], log)).at;
+  const oracle = await deployOne(signer, 'MirrorOracle', [usdc, bond, window, ruling, arbiter, sink], log);
+  const book = await deployOne(signer, 'OutcomeBook', [usdc, oracle.at, sink, feeBps], log);
   const qfactory = await deployOne(signer, 'HashAccountFactory', [], log);
-  return { usdg, oracle: oracle.at, book: book.at, qfactory: qfactory.at, arbiter, sink, bond: bond.toString(), window, ruling, feeBps, block: oracle.block };
+  return { usdc, oracle: oracle.at, book: book.at, qfactory: qfactory.at, arbiter, sink, bond: bond.toString(), window, ruling, feeBps, block: oracle.block };
 }
 
 /** Starts a local anvil chain and resolves once it answers. `fork` starts it from a copy of a live chain. */

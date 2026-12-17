@@ -32,9 +32,9 @@ export let last = null;
 export async function relay(body) { const r = await fetch('/api/relay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'The relay did not answer.'), { reason: j.error }); return j; }
 
 const NODE = '0x00000000000000000000000000000000000000C8', NODE_ABI = ['function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)'];
-/** Gas for posting a transaction's data to Ethereum, which Robinhood Chain charges on top of execution. Zero on a local chain. */
+/** Gas for posting a transaction's data to HyperEVM, which Elysium charges on top of execution. Zero on a local chain. */
 async function dataGas(prov, chainId, to, data) {
-  if (chainId !== 4663) return 0n; const I = new (E().Interface)(NODE_ABI);
+  if (chainId !== 99901) return 0n; const I = new (E().Interface)(NODE_ABI);
   try { return I.decodeFunctionResult('gasEstimateL1Component', await prov.call({ to: NODE, data: I.encodeFunctionData('gasEstimateL1Component', [to, false, data]) }))[0]; } catch { return 400000n; }
 }
 const oneAtATime = (fn) => (navigator.locks ? navigator.locks.request('notch-one-time-keys', fn) : fn());

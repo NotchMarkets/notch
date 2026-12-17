@@ -6,7 +6,7 @@ import { RPC_URLS, CHAIN_ID, MAINNET, BOOK, ORACLE, num, sleep } from './config.
 
 // The public endpoint is rate limited, so requests start RPC_GAP_MS apart and a refusal is retried more slowly.
 // With several RPC addresses, a refusal moves on to the next one first.
-const GAP = num('RPC_GAP_MS', MAINNET ? 60 : 0), TRIES = 4;
+const GAP = num('RPC_GAP_MS', MAINNET ? 100 : 0), TRIES = 4;
 class PacedProvider extends ethers.JsonRpcProvider {
   #slot = 0; #at = 0;
   async _send(payload) {
@@ -45,8 +45,8 @@ export async function readMany(calls) {
 
 /**
  * Follow every event of one contract from `from` on. Each call to next(head) reads up to `steps` ranges and hands the
- * parsed events over in order. A range the RPC refuses shrinks; a range it answers grows. Robinhood Chain makes up to
- * ten blocks a second and its public endpoint answers for up to ten million blocks or ten thousand events at a time.
+ * parsed events over in order. A range the RPC refuses shrinks; a range it answers grows. Elysium makes about six
+ * blocks a second and its public endpoint answers ranges of millions of blocks, up to ten thousand events at a time.
  */
 export function follow(contract, from, onEvent, { steps = 25, max = 2_000_000 } = {}) {
   let at = Math.max(0, from), size = MAINNET ? 500_000 : 5_000;
@@ -66,7 +66,7 @@ export function follow(contract, from, onEvent, { steps = 25, max = 2_000_000 } 
 }
 
 const NODE_IF = '0x00000000000000000000000000000000000000C8', nodeI = new ethers.Interface(['function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)']);
-/** Gas a transaction needs on top of its execution to pay for posting its data to Ethereum. Zero on a local chain. */
+/** Gas a transaction needs on top of its execution to pay for posting its data to HyperEVM, the chain Elysium settles to. Zero on a local chain. */
 export async function l1Gas(to, data) {
   if (!MAINNET) return 0n;
   try { return nodeI.decodeFunctionResult('gasEstimateL1Component', await provider.call({ to: NODE_IF, data: nodeI.encodeFunctionData('gasEstimateL1Component', [to, false, data]) }))[0]; } catch { return 400_000n; }
@@ -77,8 +77,8 @@ export async function gasPrice() { if (Date.now() - price.at > 15_000) price = {
 
 /**
  * One key, one transaction at a time, in the order they were asked for. The nonce is only taken once the chain has
- * accepted the transaction, so a refused one leaves no gap behind it. Robinhood Chain orders by arrival and takes no
- * tips, so the priority fee is zero and the cap is three times the current gas price.
+ * accepted the transaction, so a refused one leaves no gap behind it. Elysium, like other Arbitrum chains, orders by
+ * arrival and takes no tips, so the priority fee is zero and the cap is three times the current gas price.
  */
 export class Sender {
   #w; #q = Promise.resolve(); #nonce = null;
