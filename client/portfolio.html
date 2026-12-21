@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portfolio · NOTCH</title>
-<meta name="description" content="Your USDC balance in the book, your shares and your open orders on NOTCH, read from the contracts on Elysium.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="Your USDC balance in the book, your shares and your open orders on NOTCH, read from the contracts on Ink.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#0f0e12"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 </head><body>
 <main class="app">
@@ -27,7 +27,7 @@ function paint() {
   // a wallet from the last visit comes back on its own, and its numbers a moment later
   const on = !!wallet.account, wait = !a && !shut && (on || (!!localStorage.getItem('notch_wallet') && performance.now() < 6000));
   $('gate').style.display = on && a ? 'none' : ''; $('body').style.display = on && a ? '' : 'none'; $('gateB').hidden = wait || shut;
-  $('gateT').textContent = shut ? 'Trading opens when the contracts are on Elysium. Until then there is nothing to hold here.' : wait ? 'Reading your balance from the chain.' : 'Connect to see your balance, your shares and your open orders.'; if (!on || !a) return;
+  $('gateT').textContent = shut ? 'Trading opens when the contracts are on Ink. Until then there is nothing to hold here.' : wait ? 'Reading your balance from the chain.' : 'Connect to see your balance, your shares and your open orders.'; if (!on || !a) return;
   $('who').textContent = `What ${short(a.address, 8)} holds in the book, read from the contract: USDC, shares and open orders.`;
   let posV = 0, ordV = 0n;
   for (const p of a.positions) { const v0 = p.status === 3 ? p.value / 1e6 : p.hl ?? (p.last ? p.last / 1000 : 0.5); posV += (Number(p.side0) * v0 + Number(p.side1) * (1 - v0)); }

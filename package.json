@@ -1,7 +1,7 @@
 {
   "name": "notch",
   "version": "0.1.0",
-  "description": "An order book on Elysium for every HIP-4 outcome on Hyperliquid. Each share is backed by USDC in a contract with no owner, and results follow Hyperliquid through a bonded oracle.",
+  "description": "An order book on Ink for every HIP-4 outcome on Hyperliquid. Each share is backed by USDC in a contract with no owner, and results follow Hyperliquid through a bonded oracle.",
   "license": "MIT",
   "private": true,
   "type": "module",

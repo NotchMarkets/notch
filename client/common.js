@@ -40,7 +40,7 @@ export function toast(m, err, stay) { if (!stack) { stack = document.createEleme
 export const copy = (v, what) => navigator.clipboard.writeText(v).then(() => toast((what || 'Copied') + (what ? ' copied' : '')), () => toast('The browser did not allow copying. Select the text instead.', true));
 
 // The mark: a dollar cut in two, with one notch through both halves at the price they agreed on.
-export const MARK = (s = 24, mono) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${mono || 'var(--g)'}" d="M1.5 1.5h21v9.6h-6.6V5.7h-3.4v5.4h-11z"/><path fill="${mono || '#effdf9'}" d="M1.5 22.5h21v-9.6h-6.6v5.4h-3.4v-5.4h-11z"/></svg>`;
+export const MARK = (s = 24, mono) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${mono || 'var(--g)'}" d="M1.5 1.5h21v9.6h-6.6V5.7h-3.4v5.4h-11z"/><path fill="${mono || '#f7f5fa'}" d="M1.5 22.5h21v-9.6h-6.6v5.4h-3.4v-5.4h-11z"/></svg>`;
 export const LANDING = [['/markets', 'Markets'], ['/#how', 'How it works'], ['/#settle', 'Settlement'], ['/#contracts', 'Contracts'], ['/#faq', 'FAQ'], ['/docs', 'Docs']];
 export const APP = [['/markets', 'Markets'], ['/edge', 'Edge'], ['/portfolio', 'Portfolio'], ['/agents', 'Agents'], ['/quantum', 'Quantum'], ['/docs', 'Docs']];
 export const GH_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>';
@@ -54,7 +54,7 @@ export function chrome(links = APP, cta = ['/markets', 'Open markets'], { app = 
   document.body.prepend(h); const burger = h.querySelector('.burger'), flip = (on) => { const o = h.classList.toggle('open', on); burger.setAttribute('aria-expanded', o); burger.textContent = o ? 'Close' : 'Menu'; };
   burger.onclick = () => flip(); h.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => flip(false))); addEventListener('keydown', (e) => e.key === 'Escape' && flip(false));
   const f = document.createElement('footer'); f.className = 'foot';
-  f.innerHTML = `<div class="in"><p class="fine">${NAME} is an order book, an oracle and an account factory on Elysium, and none of them has an owner. Market names, reference prices and results are read from Hyperliquid's public API. ${NAME} is an independent project: Hyperliquid and the team behind Elysium do not run it or endorse it. Open source, MIT licence.</p>
+  f.innerHTML = `<div class="in"><p class="fine">${NAME} is an order book, an oracle and an account factory on Ink, and none of them has an owner. Market names, reference prices and results are read from Hyperliquid's public API. ${NAME} is an independent project: Hyperliquid, Ink and Kraken do not run it or endorse it. Open source, MIT licence.</p>
     <div class="cols"><div><a href="/markets">Markets</a><a href="/edge">Edge</a><a href="/portfolio">Portfolio</a><a href="/agents">Agents</a><a href="/quantum">Quantum accounts</a></div><div><a href="/#how">How it works</a><a href="/#settle">Settlement</a><a href="/#contracts">Contracts</a><a href="/#roadmap">Roadmap</a><a href="/#faq">FAQ</a></div><div><a href="/docs">Docs</a><a href="/docs#api">API</a><a href="/docs#risks">Risks</a><span class="extl"></span></div></div></div><div class="slab" aria-hidden="true"><span>${NAME}</span><span>${NAME}</span></div>`;
   document.body.appendChild(f);
   const slab = f.querySelector('.slab'); let due = false; const meet = () => { due = false; const r = slab.getBoundingClientRect(); slab.style.setProperty('--s', (1 - Math.min(1, Math.max(0, (innerHeight - r.top) / Math.max(1, r.height)))).toFixed(3)); };
@@ -69,7 +69,7 @@ export function chrome(links = APP, cta = ['/markets', 'Open markets'], { app = 
 }
 function paintWallet() { const b = $('wbtn'); if (!b) return; const here = location.pathname === '/portfolio'; b.replaceChildren(Object.assign(document.createElement('span'), { className: 'wl', textContent: wallet.account ? (here ? 'Disconnect' : (wallet.quantum ? 'Q ' : '') + short(wallet.account, 5)) : 'Connect' })); b.title = wallet.account ? (here ? wallet.account : 'Open your portfolio') : ''; }
 /** The $NOTCH address, or the plain fact that there is none yet. */
-export function caBar(el, token) { if (!el) return; el.innerHTML = `<b>${TICKER}</b><code>${token || 'not launched yet'}</code>`; el.style.cursor = token ? '' : 'default'; el.title = token ? `Copy the ${TICKER} contract address on Elysium` : ''; el.onclick = () => token && copy(token, TICKER + ' address'); }
+export function caBar(el, token) { if (!el) return; el.innerHTML = `<b>${TICKER}</b><code>${token || 'not launched yet'}</code>`; el.style.cursor = token ? '' : 'default'; el.title = token ? `Copy the ${TICKER} contract address on Ink` : ''; el.onclick = () => token && copy(token, TICKER + ' address'); }
 
 // ------------------------------------------------------------------ wallet
 const E = () => window.ethers, subs = [], found = new Map();
@@ -105,7 +105,7 @@ export const wallet = {
     try { await this.connect(how, true); } catch {}
   },
   async connect(how, quiet) {
-    const cfg = await config(); if (!cfg.chainId) throw new Error('The site did not answer. Try again in a moment.'); if (!cfg.book) throw new Error('Trading opens when the contracts are on Elysium.');
+    const cfg = await config(); if (!cfg.chainId) throw new Error('The site did not answer. Try again in a moment.'); if (!cfg.book) throw new Error('Trading opens when the contracts are on Ink.');
     if (!E()) throw new Error('The wallet library did not load. Reload the page.');
     const qa = qStored(cfg.chainId), free = !!(qa && cfg.relay && cfg.qfactory); let reader = null;
     how ||= await choose(cfg, qa, free);
@@ -117,7 +117,7 @@ export const wallet = {
       if (quiet) { if (!(await p.request({ method: 'eth_accounts' })).length) return; } else await p.request({ method: 'eth_requestAccounts' });
       const on = async () => BigInt(await p.request({ method: 'eth_chainId' })) === BigInt(cfg.chainId);
       if (!(await on())) {
-        if (quiet) return; const add = () => p.request({ method: 'wallet_addEthereumChain', params: [{ chainId: cfg.chainHex, chainName: cfg.network, nativeCurrency: { name: cfg.gas, symbol: cfg.gas, decimals: 18 }, rpcUrls: [cfg.rpcUrl], blockExplorerUrls: cfg.explorer ? [cfg.explorer] : [] }] });
+        if (quiet) return; const add = () => p.request({ method: 'wallet_addEthereumChain', params: [{ chainId: cfg.chainHex, chainName: cfg.network, nativeCurrency: { name: cfg.gas === 'ETH' ? 'Ether' : cfg.gas, symbol: cfg.gas, decimals: 18 }, rpcUrls: [cfg.rpcUrl], blockExplorerUrls: cfg.explorer ? [cfg.explorer] : [] }] });
         try { await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: cfg.chainHex }] }); } catch (e) { const code = e?.code ?? e?.data?.originalError?.code; if (code === 4001) throw e; await add(); if (!(await on())) await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: cfg.chainHex }] }); }
         if (!(await on())) throw new Error(`Switch your wallet to ${cfg.network} and connect again.`);
       }
@@ -156,7 +156,7 @@ export function why(e) {
   if (REASONS[r]) return REASONS[r];
   if (e?.code === 'ACTION_REJECTED' || e?.code === 4001) return 'You turned the request down in your wallet.';
   if (e?.code === -32002) return 'Your wallet already has a request open. Look at it first.';
-  if (e?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds/i.test(e?.message || '')) return 'Not enough HYPE on Elysium to pay for gas.';
+  if (e?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds/i.test(e?.message || '')) return 'Not enough ETH on Ink to pay for gas.';
   if (/Panic|0x11|underflow/i.test(e?.shortMessage || e?.message || '')) return 'Not enough balance for that.';
   return e?.shortMessage || e?.message || 'Something went wrong.';
 }

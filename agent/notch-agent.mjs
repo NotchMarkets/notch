@@ -111,7 +111,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const [cmd, ...a] = process.argv.slice(2), ag = new Agent(), need = () => { if (!ag.state) { console.error('No account yet. Run: node agent/notch-agent.mjs new'); process.exit(1); } };
   const show = (v) => console.log(JSON.stringify(v, null, 2));
   try {
-    if (cmd === 'new') { const r = await ag.create(); console.log(`Account ${r.address}\nKeys saved to ${ag.file}. Keep that file: it is the account.\nFund it by sending USDC on Elysium to the address above.`); }
+    if (cmd === 'new') { const r = await ag.create(); console.log(`Account ${r.address}\nKeys saved to ${ag.file}. Keep that file: it is the account.\nFund it by sending USDC on Ink to the address above.`); }
     else if (cmd === 'markets') show(await ag.tool('search_markets', { query: a.join(' '), has_book: true, limit: 20 }));
     else if (cmd === 'status') { need(); show(await ag.status()); }
     else if (cmd === 'buy' || cmd === 'sell') { need(); show(await ag.order(cmd, a[0], a[1], a[2], a[3])); }

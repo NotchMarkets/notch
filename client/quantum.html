@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quantum accounts · NOTCH</title>
 <meta name="description" content="Trade on NOTCH from an account that only a hash-based signature can move. It opens in your browser, needs no wallet, and NOTCH's relay pays the gas.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#0f0e12"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 <style>
 .how{display:grid;grid-template-columns:repeat(4,1fr);background:var(--ticks);margin:34px 0 26px}.how div{position:relative;padding:32px 26px 4px 0}.how div:before{content:"";position:absolute;left:0;top:0;width:9px;height:21px;background:var(--g)}.how b{display:block;font:700 25px/1.08 var(--head);color:var(--ink);margin-bottom:5px}.how p{font-size:15.5px;line-height:1.48}
@@ -11,7 +11,7 @@
 </style>
 </head><body>
 <main class="app">
-  <div class="pagehead"><h1>Quantum accounts</h1><p>An account that only a one-time hash signature can move. Orders, cancels and withdrawals are all checked by its own contract on Elysium. You do not need a wallet: NOTCH's relay carries what you sign and pays the gas.</p></div>
+  <div class="pagehead"><h1>Quantum accounts</h1><p>An account that only a one-time hash signature can move. Orders, cancels and withdrawals are all checked by its own contract on Ink. You do not need a wallet: NOTCH's relay carries what you sign and pays the gas.</p></div>
   <div class="how">
     <div><b>One hash owns it</b><p>256 one-time keys are derived from a seed in this browser and folded into a single hash. That hash is the owner.</p></div>
     <div><b>Each key signs once</b><p>The next key signs your exact calls: 67 hash chains, 2,144 bytes, checked on the chain with keccak256.</p></div>
@@ -30,7 +30,7 @@
     <div class="stats"><div><span>Account</span><b id="aAddr" role="button" tabindex="0" title="Copy the address">…</b></div><div><span>USDC in the account</span><b id="aUsdc">…</b></div><div><span>USDC in the book</span><b id="aCash">…</b></div><div><span>One-time keys left</span><b id="aKeys">…</b></div></div>
     <div class="panel pad mode sp" id="modeP"><div><h3 id="modeH">Trade from this account</h3><p id="modeT"></p></div><button class="btn solid" id="mode">Turn on</button></div>
     <div class="grid2 sp">
-      <div class="panel pad" id="fundA" hidden><h3>Fund it</h3><p>Send USDC on Elysium to this address, from an exchange or any wallet. From then on only a one-time key can move it.</p><label>Account address</label><code class="code" id="fAddr"></code><div class="act"><button class="btn solid" id="fCopy">Copy the address</button><a class="btn" href="/markets">Open markets</a></div></div>
+      <div class="panel pad" id="fundA" hidden><h3>Fund it</h3><p>Send USDC on Ink to this address, from an exchange or any wallet. From then on only a one-time key can move it.</p><label>Account address</label><code class="code" id="fAddr"></code><div class="act"><button class="btn solid" id="fCopy">Copy the address</button><a class="btn" href="/markets">Open markets</a></div></div>
       <div class="panel pad" id="fundW"><h3>Fund it</h3><p>Send USDC from your wallet to the account. From then on only a one-time key can move it.</p><label for="fAmt">Amount</label><div class="field"><input id="fAmt" inputmode="decimal" placeholder="0.00" autocomplete="off"><em>USDC</em></div><div class="quick"><button data-f="100">100</button><button data-f="1000">1,000</button><button data-f="max">Wallet balance</button></div><button class="btn solid wide" id="fGo">Send to the account</button></div>
       <div class="panel pad"><h3>Send USDC out</h3><p id="oHow">Signed by the next one-time key.</p><label for="oAmt">Amount</label><div class="field"><input id="oAmt" inputmode="decimal" placeholder="0.00" autocomplete="off"><em>USDC</em></div><div class="quick"><button id="oMax">Account balance</button></div><label for="oTo">To</label><input id="oTo" placeholder="0x…" autocomplete="off" spellcheck="false"><button class="btn wide" id="oGo">Sign and send</button></div>
     </div>
@@ -39,7 +39,7 @@
       <div class="panel pad"><h3 id="kEpoch">Key set</h3><p id="kText"></p><p id="sig">Nothing signed on this page yet.</p><div class="act"><button class="btn" id="rot">Install a new key set</button></div></div>
     </div>
   </div>
-  <p class="dim" style="margin-top:26px;max-width:900px;font-size:15px">A large enough quantum computer could work out an ordinary wallet's private key from its public one. These signatures rest only on keccak256 being hard to invert. Elysium's sequencer, Ethereum underneath it and USDC itself still use elliptic curves; this account takes that key out of the path between you and your position.</p>
+  <p class="dim" style="margin-top:26px;max-width:900px;font-size:15px">A large enough quantum computer could work out an ordinary wallet's private key from its public one. These signatures rest only on keccak256 being hard to invert. Ink's sequencer, Ethereum underneath it and USDC itself still use elliptic curves; this account takes that key out of the path between you and your position.</p>
 </main>
 <script type="module">
 import { chrome, APP, $, api, usd, short, copy, wallet, connect, send, toast, why, config, units, exact } from '/common.js';
@@ -60,7 +60,7 @@ async function read() {
 }
 function paint() {
   const live = !!cfg.qfactory, on = usable(); $('gate').hidden = live && on; $('conn').hidden = !live;
-  $('gateT').textContent = !cfg.chainId ? 'The site did not answer. Reload the page to try again.' : live ? 'The relay is resting. Connect a wallet to pay the gas instead; it never controls the account.' : 'Accounts open when the contracts are on Elysium. The contract, its tests and the signing code are in the repository.';
+  $('gateT').textContent = !cfg.chainId ? 'The site did not answer. Reload the page to try again.' : live ? 'The relay is resting. Connect a wallet to pay the gas instead; it never controls the account.' : 'Accounts open when the contracts are on Ink. The contract, its tests and the signing code are in the repository.';
   $('mkHow').textContent = free() ? "No wallet needed. NOTCH's relay pays the gas." : ''; $('make').hidden = !(live && on && !qa); $('acct').hidden = !(live && on && qa); if (!qa || !on) return;
   $('aAddr').textContent = short(qa.address, 5); $('fAddr').textContent = qa.address; $('oTo').placeholder = wallet.eoa || '0x…'; $('oHow').textContent = 'Signed by the next one-time key.' + (wallet.eoa ? ' Goes to your wallet unless you name another address.' : '');
   $('fundA').hidden = !free(); $('fundW').hidden = free(); $('modeP').hidden = free();

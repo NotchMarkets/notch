@@ -31,12 +31,6 @@ export let last = null;
 /** Ask NOTCH's relay to carry something. It pays the gas; it cannot change what was signed. */
 export async function relay(body) { const r = await fetch('/api/relay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'The relay did not answer.'), { reason: j.error }); return j; }
 
-const NODE = '0x00000000000000000000000000000000000000C8', NODE_ABI = ['function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)'];
-/** Gas for posting a transaction's data to HyperEVM, which Elysium charges on top of execution. Zero on a local chain. */
-async function dataGas(prov, chainId, to, data) {
-  if (chainId !== 99901) return 0n; const I = new (E().Interface)(NODE_ABI);
-  try { return I.decodeFunctionResult('gasEstimateL1Component', await prov.call({ to: NODE, data: I.encodeFunctionData('gasEstimateL1Component', [to, false, data]) }))[0]; } catch { return 400000n; }
-}
 const oneAtATime = (fn) => (navigator.locks ? navigator.locks.request('notch-one-time-keys', fn) : fn());
 const inner = (r) => { if (r && r.startsWith('0x08c379a0')) { try { return E().AbiCoder.defaultAbiCoder().decode(['string'], '0x' + r.slice(10))[0]; } catch {} } return 'The call failed inside the account.'; };
 
@@ -60,8 +54,8 @@ export async function exec(ctx, calls, tick) {
   });
   let hash;
   if (ctx.courier) {
-    const data = I.encodeFunctionData('execute', [calls, p.index, p.sig, p.path]);
-    const gasLimit = 560000n + BigInt(p.height) * 9000n + (need * 14n) / 10n + (await dataGas(prov, ctx.chainId, ctx.address, data)) * 2n;
+    // Ink takes the fee for posting to Ethereum from the wallet's balance, outside the gas limit
+    const gasLimit = 560000n + BigInt(p.height) * 9000n + (need * 14n) / 10n;
     hash = (await acct.execute(calls, p.index, p.sig, p.path, { gasLimit })).hash;
   } else hash = (await relay({ op: 'execute', account: ctx.address, index: p.index, calls, sig: p.sig, path: p.path })).hash;
   last = { index: p.index, epoch: p.epoch, size: p.size, bytes: CHAINS * 32, hash, digest: p.digest };

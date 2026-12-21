@@ -143,7 +143,7 @@ function shared(max = 500) {
 }
 const FRESH = num('VIEW_MS', 1000), l2 = shared(), candles = shared(), markets = shared(), accounts = shared(1500);
 
-export const config = (extra) => ({ name: NAME, ticker: TICKER, chainId: CHAIN_ID, chainHex: '0x' + CHAIN_ID.toString(16), rpcUrl: PUBLIC_RPC, explorer: EXPLORER, network: NETWORK, gas: 'HYPE',
+export const config = (extra) => ({ name: NAME, ticker: TICKER, chainId: CHAIN_ID, chainHex: '0x' + CHAIN_ID.toString(16), rpcUrl: PUBLIC_RPC, explorer: EXPLORER, network: NETWORK, gas: 'ETH',
   book: BOOK, oracle: ORACLE, qfactory: QFACTORY, usdc: fixed.usdc || '', sink: fixed.sink || '', feeBps: fixed.feeBps ?? 100, bond: fixed.bond || '10000000', window: fixed.window || 7200, ruling: fixed.ruling || 259200, arbiter: fixed.arbiter || '',
   token: TOKEN, site: SITE, x: X_URL, gh: GH_URL, ...extra, ...(process.env.DEV_KEY && !MAINNET ? { devKey: process.env.DEV_KEY } : {}) });
 

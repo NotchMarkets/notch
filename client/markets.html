@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Markets · NOTCH</title>
-<meta name="description" content="Every HIP-4 outcome live on Hyperliquid, each with its own order book in a contract on Elysium.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="Every HIP-4 outcome live on Hyperliquid, each with its own order book in a contract on Ink.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#0f0e12"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 </head><body>
 <main class="app">
-  <div class="pagehead"><h1>Markets</h1><p>Every outcome live on Hyperliquid has a book here. Large prices are Hyperliquid's. "Here" is the best price you can buy at on Elysium right now.</p></div>
+  <div class="pagehead"><h1>Markets</h1><p>Every outcome live on Hyperliquid has a book here. Large prices are Hyperliquid's. "Here" is the best price you can buy at on Ink right now.</p></div>
   <div class="stats"><div><span>Outcomes live</span><b id="sM">…</b></div><div><span>Traded here</span><b id="sV">…</b></div><div><span>USDC behind shares</span><b id="sB">…</b></div><div><span>USDC in open orders</span><b id="sL">…</b></div></div>
   <div class="tools"><div class="chips" id="chips"></div><select id="sort" aria-label="Sort by"><option value="soon">Ending soonest</option><option value="book">Has a book here</option><option value="vol">Most traded here</option><option value="late">Ending latest</option></select><input id="q" placeholder="Search markets" aria-label="Search markets"></div>
   <div class="grid" id="grid"><div class="empty" style="grid-column:1/-1">Reading Hyperliquid's outcome list…</div></div>
@@ -42,7 +42,7 @@ function paint() {
   put($('grid'), gs.length ? gs.slice(0, shown).map(card).join('') : `<div class="empty" style="grid-column:1/-1">${data.groups.length ? 'No market matches that search.' : data.hlError ? 'Hyperliquid is not answering right now. This page retries by itself.' : 'No outcomes are live on Hyperliquid right now.'}</div>`);
   put($('more'), gs.length > shown ? `<button class="btn" id="mb">Show ${Math.min(60, gs.length - shown)} more of ${gs.length}</button>` : '');
   put($('past'), data.settled.length ? `<h3 style="margin:56px 0 14px;font-size:38px">Settled on Hyperliquid</h3><div class="grid">${data.settled.map(card).join('')}</div>` : '');
-  $('foot').textContent = `Hyperliquid's list was read ${data.at ? until(data.at) : 'never'} and its prices ${data.midsAt ? until(data.midsAt) : 'never'}. ${data.block ? 'The books were read at block ' + data.block.toLocaleString() + '.' : 'Trading opens when the contracts are on Elysium; until then there are no orders here.'}`;
+  $('foot').textContent = `Hyperliquid's list was read ${data.at ? until(data.at) : 'never'} and its prices ${data.midsAt ? until(data.midsAt) : 'never'}. ${data.block ? 'The books were read at block ' + data.block.toLocaleString() + '.' : 'Trading opens when the contracts are on Ink; until then there are no orders here.'}`;
 }
 async function load() { try { data = await api('/api/markets'); paint(); const s = await api('/api/stats'); $('sM').textContent = s.markets.toLocaleString(); for (const [i, v] of [['sV', s.volume], ['sB', s.backing], ['sL', s.locked]]) $(i).textContent = s.live ? '$' + big(v) : '–'; } catch {} }
 $('chips').onclick = (e) => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; shown = 60; paint(); } }; $('more').onclick = (e) => { if (e.target.closest('button')) { shown += 60; paint(); } };

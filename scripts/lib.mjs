@@ -8,8 +8,8 @@ import { ethers } from 'ethers';
 export const U = 1_000_000n; // one USDC, and one share
 /** Deployment defaults: 10 USDC bond, 2 hour challenge window, 3 days for the arbiter, 1% taker fee on min(p, 1 - p). */
 export const DEFAULTS = { bond: 10n * U, window: 7200, ruling: 259200, feeBps: 100 };
-/** USDC on Elysium, bridged from Circle's USDC on HyperEVM. */
-export const USDC = '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65', RPC = 'https://rpc.elysium.kinetiq.xyz';
+/** Circle's USDC on Ink, issued there natively (not bridged), and Ink's public RPC by Gelato. */
+export const USDC = '0x2D270e6886d130D724215A266106e6832161EAEd', RPC = 'https://rpc-gel.inkonchain.com';
 
 const FILE = { HashAccountFactory: 'HashAccount' };
 export const artifact = (n) => {

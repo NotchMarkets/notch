@@ -1,9 +1,9 @@
-// Deploys MirrorOracle, OutcomeBook and HashAccountFactory to Elysium.
+// Deploys MirrorOracle, OutcomeBook and HashAccountFactory to Ink.
 //   node scripts/deploy.mjs --keys=<file>          dry run: checks everything, prints addresses and cost, sends nothing
 //   node scripts/deploy.mjs --keys=<file> --yes    deploys and writes deployments/<chainId>.json
 // The key file holds lines like DEPLOYER_KEY=0x…, SINK=0x…, ARBITER=0x…; the same names work as environment variables.
 // SINK receives taker fees and ARBITER rules on challenged results. Both are fixed for good once deployed.
-// Optional: USDC (default: USDC on Elysium), RPC_URL, BOND (USDC, default 10), WINDOW (s, default 7200),
+// Optional: USDC (default: Circle's USDC on Ink), RPC_URL, BOND (USDC, default 10), WINDOW (s, default 7200),
 // RULING (s, default 259200), FEE_BPS (default 100). A run that stops halfway continues where it stopped.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { ethers } from 'ethers';
@@ -15,7 +15,7 @@ const file = {}; if (kf) { if (!existsSync(kf)) die('no such key file: ' + kf); 
 const val = (k) => process.env[k] || file[k] || '', need = (k) => val(k) || die(`set ${k}, or name a key file with --keys=`);
 const provider = new ethers.JsonRpcProvider(val('RPC_URL') || RPC, undefined, { batchMaxCount: 1 }), chainId = Number((await provider.getNetwork()).chainId);
 const wallet = new ethers.Wallet(need('DEPLOYER_KEY'), provider), me = wallet.address, sink = ethers.getAddress(need('SINK')), arbiter = ethers.getAddress(need('ARBITER'));
-const usdc = ethers.getAddress(val('USDC') || (chainId === 99901 ? USDC : need('USDC')));
+const usdc = ethers.getAddress(val('USDC') || (chainId === 57073 ? USDC : need('USDC')));
 const p = { bond: BigInt(val('BOND') || Number(DEFAULTS.bond / U)) * U, window: +(val('WINDOW') || DEFAULTS.window), ruling: +(val('RULING') || DEFAULTS.ruling), feeBps: +(val('FEE_BPS') || DEFAULTS.feeBps) };
 
 const out = new URL(`../deployments/${chainId}.json`, import.meta.url); let d = existsSync(out) && !force ? JSON.parse(readFileSync(out, 'utf8')) : {};
@@ -26,12 +26,16 @@ const token = new ethers.Contract(usdc, ['function decimals() view returns (uint
 if (Number(await token.decimals()) !== 6) die('the collateral token must have 6 decimals');
 if (arbiter === me || sink === me) console.log('note: the deployer is also the ' + (arbiter === me ? 'arbiter' : 'fee address'));
 const bal = await provider.getBalance(me), fee = await provider.getFeeData(), price = fee.gasPrice, nonce = await provider.getTransactionCount(me);
-console.log(`chain ${chainId} · deployer ${me} · ${ethers.formatEther(bal)} HYPE · nonce ${nonce}\ncollateral ${await token.symbol()} ${usdc}\nfee address ${sink}\narbiter ${arbiter}\nbond ${Number(p.bond) / 1e6} USDC · window ${p.window} s · ruling ${p.ruling} s · taker fee ${p.feeBps / 100}% of min(p, 1 - p)\n`);
+console.log(`chain ${chainId} · deployer ${me} · ${ethers.formatEther(bal)} ETH · nonce ${nonce}\ncollateral ${await token.symbol()} ${usdc}\nfee address ${sink}\narbiter ${arbiter}\nbond ${Number(p.bond) / 1e6} USDC · window ${p.window} s · ruling ${p.ruling} s · taker fee ${p.feeBps / 100}% of min(p, 1 - p)\n`);
 const steps = [['oracle', 'MirrorOracle', () => [usdc, p.bond, p.window, p.ruling, arbiter, sink]], ['book', 'OutcomeBook', () => [usdc, d.oracle || ethers.getCreateAddress({ from: me, nonce }), sink, p.feeBps]], ['qfactory', 'HashAccountFactory', () => []]].filter(([k]) => !d[k]);
-let gas = 0n, i = 0; for (const [, n, args] of steps) { const g = await provider.estimateGas({ from: me, data: initCode(n, args()) }); gas += g; console.log(`${n.padEnd(20)} would be ${ethers.getCreateAddress({ from: me, nonce: nonce + i++ })} · ${g.toLocaleString('en-US')} gas · ${ethers.formatEther(g * price)} HYPE`); }
-console.log(`${'together'.padEnd(20)} ${gas.toLocaleString('en-US')} gas at ${ethers.formatUnits(price, 'gwei')} gwei · ${ethers.formatEther(gas * price)} HYPE. Have ${ethers.formatEther(gas * price * 3n)} HYPE on the deployer to be safe.`);
+// OP Stack chains such as Ink also charge for posting each transaction to Ethereum, from the balance and outside the gas
+const GPO = '0x420000000000000000000000000000000000000F', hasGpo = (await provider.getCode(GPO)) !== '0x', gpo = new ethers.Interface(['function getL1FeeUpperBound(uint256) view returns (uint256)']);
+const l1Of = async (data) => (hasGpo ? BigInt(await provider.call({ to: GPO, data: gpo.encodeFunctionData('getL1FeeUpperBound', [ethers.dataLength(data) + 100]) })) : 0n);
+let gas = 0n, l1 = 0n, i = 0; for (const [, n, args] of steps) { const data = initCode(n, args()), g = await provider.estimateGas({ from: me, data }), f = await l1Of(data); gas += g; l1 += f; console.log(`${n.padEnd(20)} would be ${ethers.getCreateAddress({ from: me, nonce: nonce + i++ })} · ${g.toLocaleString('en-US')} gas · ${ethers.formatEther(g * price + f)} ETH`); }
+const cost = gas * price + l1;
+console.log(`${'together'.padEnd(20)} ${gas.toLocaleString('en-US')} gas at ${ethers.formatUnits(price, 'gwei')} gwei${l1 ? ` + ${ethers.formatEther(l1)} ETH to post the data to Ethereum` : ''} · ${ethers.formatEther(cost)} ETH. Have ${ethers.formatEther(cost * 3n)} ETH on the deployer to be safe.`);
 if (!yes) { console.log('\nDry run. Nothing was sent. Add --yes to deploy.'); process.exit(0); }
-if (bal < (gas * price * 12n) / 10n) die('\nThe deployer does not hold enough HYPE. Nothing was sent.');
+if (bal < (cost * 12n) / 10n) die('\nThe deployer does not hold enough ETH. Nothing was sent.');
 
 const save = () => writeFileSync(out, JSON.stringify(d, null, 2) + '\n'), signer = new ethers.NonceManager(wallet);
 for (const [k, n, args] of steps) { const r = await deployOne(signer, n, args(), console.log); d = { usdc, ...d, [k]: r.at, arbiter, sink, bond: p.bond.toString(), window: p.window, ruling: p.ruling, feeBps: p.feeBps, block: d.block || r.block }; save(); }

@@ -1,5 +1,5 @@
 // Local development: an anvil chain, a stand-in for USDC, the real contracts, a keeper, a quoter and the site.
-// Markets and prices are read from Hyperliquid's public API; nothing here touches Elysium.
+// Markets and prices are read from Hyperliquid's public API; nothing here touches Ink.
 import { ethers } from 'ethers';
 import { deployAll, startAnvil, U } from '../scripts/lib.mjs';
 import { ERC20_ABI } from '../client/abi.js';

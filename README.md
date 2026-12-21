@@ -1,8 +1,8 @@
 # NOTCH
 
-An order book on Elysium for every outcome market on Hyperliquid.
+An order book on Ink for every outcome market on Hyperliquid.
 
-Hyperliquid lists outcome markets under HIP-4: questions with two sides, priced between 0 and 1 and settled to a fraction. NOTCH gives each of them a book in a contract on Elysium, under the same id and with the same two sides. The list of outcomes, the reference price and the result come from Hyperliquid. Orders, matching, custody and payouts happen in the contract, in USDC, with gas paid in HYPE.
+Hyperliquid lists outcome markets under HIP-4: questions with two sides, priced between 0 and 1 and settled to a fraction. NOTCH gives each of them a book in a contract on Ink, under the same id and with the same two sides. The list of outcomes, the reference price and the result come from Hyperliquid. Orders, matching, custody and payouts happen in the contract, in USDC, with gas paid in ETH.
 
 ## The contracts
 
@@ -11,7 +11,7 @@ Three contracts, none with an owner, a pause or an upgrade. What the constructor
 | contract | what it does |
 | --- | --- |
 | [`OutcomeBook`](contracts/src/OutcomeBook.sol) | One limit order book per outcome id. It holds the USDC, the shares and every open order, and matches them by price, then by time. |
-| [`MirrorOracle`](contracts/src/MirrorOracle.sol) | Carries a result from Hyperliquid to Elysium behind a bond that anyone can post and anyone can challenge. |
+| [`MirrorOracle`](contracts/src/MirrorOracle.sol) | Carries a result from Hyperliquid to Ink behind a bond that anyone can post and anyone can challenge. |
 | [`HashAccountFactory`](contracts/src/HashAccount.sol) | Creates accounts that are controlled by one-time hash keys instead of a wallet. |
 
 **A dollar has two sides.** One share of each side is a pair, and every pair is backed by 1 USDC inside the book. Two buyers whose prices add up to a dollar mint a pair. Two sellers retire one. A buyer and a seller pass a share along. Anyone can split 1 USDC into a pair or merge a pair back, with no fee. At any moment the book's USDC balance equals the free balances, the pairs and the open orders added together, and the test suite checks that sum after every action.
@@ -54,7 +54,7 @@ The kit builds every call itself, compares it with what the server proposes and 
 
 A wallet signature rests on elliptic curves. A NOTCH quantum-safe account rests on keccak256 alone: it is a contract controlled by 256 one-time keys (Winternitz, w = 16) under a Merkle root. A signature is 2,144 bytes and each key signs once. The last key of a set installs the next set. The keys are made in the browser or by the agent kit and never leave that machine.
 
-The account protects what the account holds. Elysium, HyperEVM and USDC use their own cryptography.
+The account protects what the account holds. Ink, Ethereum and USDC use their own cryptography.
 
 ## Run it locally
 
@@ -78,36 +78,37 @@ npm test          # every suite below except the fork check
 | `node test/agent.mjs` | the agent kit and all 11 MCP tools |
 | `node test/quantum.mjs` | one-time keys, rotation, and what a forged or repeated signature meets |
 | `node test/relay.mjs` | the relay and its limits |
-| `npm run test:fork` | the contracts with the real USDC, on a private copy of Elysium |
+| `npm run test:fork` | the contracts with the real USDC, on a private copy of Ink |
 
 ## Deploy
 
 ```
 node scripts/deploy.mjs --keys=<file>          # checks everything, prints addresses and cost, sends nothing
-node scripts/deploy.mjs --keys=<file> --yes    # deploys and writes deployments/99901.json
+node scripts/deploy.mjs --keys=<file> --yes    # deploys and writes deployments/57073.json
 npm run verify                                 # publishes the source on Sourcify
 ```
 
 The key file holds `DEPLOYER_KEY`, `SINK` and `ARBITER`, one `NAME=value` per line; environment variables with the same names work too. `SINK` receives the taker fee and `ARBITER` rules on challenged reports. A run that stops halfway continues where it stopped.
 
-Until `deployments/99901.json` exists the site shows live markets and says that trading is not open yet.
+Until `deployments/57073.json` exists the site shows live markets and says that trading is not open yet.
 
 `npm run configure -- --site=example.xyz --x=@handle --repo=owner/name --ca=0x…` writes `project.json`, the one place the server, the site and the agent kit read those from.
 
 ## Server environment
 
-Nothing is required: with no variables set, the server mirrors Hyperliquid's markets and reads Elysium through its public endpoint.
+Nothing is required: with no variables set, the server mirrors Hyperliquid's markets and reads Ink through its public endpoints.
 
 | variable | meaning |
 | --- | --- |
 | `PORT` | HTTP port. 8394 by default, 8080 in the Docker image |
-| `RPC_URL` | one or more Elysium RPC addresses, comma separated; the next is asked when one refuses |
+| `RPC_URL` | one or more Ink RPC addresses, comma separated; the next is asked when one refuses, and the first again a minute later. Ink's public QuickNode and Gelato endpoints by default |
+| `LOG_RANGE` | the most blocks one log request asks for: 10,000 by default, which QuickNode's public endpoint answers (Gelato's answers 1,000, and a smaller range is tried when one is refused) |
 | `PUBLIC_RPC_URL` | the address given to browsers and wallets. Keep provider keys out of it |
-| `KEEPER_KEY` | runs the keeper. Needs HYPE for gas and USDC for bonds |
+| `KEEPER_KEY` | runs the keeper. Needs ETH on Ink for gas and USDC for bonds |
 | `ARBITER_KEY` | runs the arbiter. Must be the key of the address the oracle was deployed with |
 | `RELAYER_KEY` | pays the relay's gas. Falls back to the keeper's key |
 | `BOOK_ADDR`, `ORACLE_ADDR`, `QFACTORY_ADDR`, `START_BLOCK` | override `deployments/<chain id>.json` |
-| `CHAIN_ID`, `NETWORK`, `EXPLORER` | 99901, Elysium and its explorer by default |
+| `CHAIN_ID`, `NETWORK`, `EXPLORER` | 57073, Ink and its explorer by default |
 | `SITE_URL`, `X_URL`, `GH_URL`, `NOTCH_TOKEN` | override `project.json` |
 | `DATA_PATH` | a file that remembers the titles of settled markets between restarts |
 | `VOID_OUTCOMES` | comma separated ids that Hyperliquid took off its list without a result. The keeper reports one half for them |
@@ -120,10 +121,11 @@ Nothing is required: with no variables set, the server mirrors Hyperliquid's mar
 ## Good to know
 
 - The result of a market is Hyperliquid's result. NOTCH carries it and does not judge it.
-- USDC on Elysium is bridged from HyperEVM. The owner of Elysium's token bridge can upgrade the token, and Circle can pause USDC or freeze an address on HyperEVM, the bridge's included.
+- USDC on Ink is issued by Circle on Ink itself, not bridged. Circle can pause it, freeze an address or upgrade the token contract.
+- Ink charges gas in ETH, plus a small fee for posting each transaction to Ethereum, taken from the same balance.
 - A report stops trading in its market for as long as the window is open. Reporting early costs half the bond once it is challenged.
 - The contracts have not been audited by a third party. Read them: they are short.
 
 ## Licence
 
-[MIT](LICENSE). NOTCH is an independent project. It is not run or endorsed by Hyperliquid, Elysium or Circle. The fonts in `client/vendor/fonts` are under the SIL Open Font License, and three.js and ethers are MIT.
+[MIT](LICENSE). NOTCH is an independent project. It is not run or endorsed by Hyperliquid, Ink, Kraken or Circle. The fonts in `client/vendor/fonts` are under the SIL Open Font License, and three.js and ethers are MIT.

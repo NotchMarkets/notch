@@ -52,7 +52,7 @@ const raw = (p) => new Promise((r) => http.get({ host: '127.0.0.1', port: PORT, 
 
 // 1. config and catalog
 let r = await get('/api/config');
-ok(r.status === 200 && r.body.book === d.book && r.body.oracle === d.oracle && r.body.usdc === d.usdc && r.body.feeBps === 100 && r.body.bond === String(BOND) && r.body.window === 60 && r.body.arbiter === addr.arb && r.body.sink === addr.sink && !r.body.devKey && r.body.gas === 'HYPE' && r.body.qfactory === d.qfactory && r.body.x === 'https://x.com/example', 'config');
+ok(r.status === 200 && r.body.book === d.book && r.body.oracle === d.oracle && r.body.usdc === d.usdc && r.body.feeBps === 100 && r.body.bond === String(BOND) && r.body.window === 60 && r.body.arbiter === addr.arb && r.body.sink === addr.sink && !r.body.devKey && r.body.gas === 'ETH' && r.body.qfactory === d.qfactory && r.body.x === 'https://x.com/example', 'config');
 r = await waitFor(async () => { const x = await get('/api/markets'); return x.body.groups?.length === 4 && x.body.groups[0].outcomes[0].hl !== null ? x : null; }, 'markets');
 const g101 = r.body.groups.find((g) => g.outcomes[0].id === 101), g102 = r.body.groups.find((g) => g.outcomes[0].id === 102);
 ok(g101.title === 'BTC at or above 50,101 on Dec 31, 2030 00:00 UTC?' && g101.outcomes[0].hl === 0.6 && g101.outcomes[0].sides.join() === 'Yes,No' && g101.outcomes[0].bid === 0, 'binary market mirrored');

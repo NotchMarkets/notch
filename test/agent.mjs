@@ -16,7 +16,7 @@ try {
   const none = await call('search_markets', { query: 'zzzz no such market' }); ok(none.json.count === 0, 'and nothing for a nonsense query');
 
   const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-  ok(init.result.serverInfo.name === 'notch' && init.result.capabilities.tools && /Elysium/.test(init.result.instructions), 'initialize answers');
+  ok(init.result.serverInfo.name === 'notch' && init.result.capabilities.tools && /\bInk\b/.test(init.result.instructions), 'initialize answers');
   ok((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202, 'a notification gets 202');
   const list = (await rpc('tools/list')).result.tools;
   ok(list.length === 11 && list.every((t) => t.inputSchema.type === 'object' && t.description.length > 20), 'eleven described tools');

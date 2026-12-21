@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market · NOTCH</title>
-<meta name="description" content="One Hyperliquid outcome with its own order book on Elysium: both books side by side, the price history, the rules and the settlement.">
-<meta name="theme-color" content="#030c0a"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="One Hyperliquid outcome with its own order book on Ink: both books side by side, the price history, the rules and the settlement.">
+<meta name="theme-color" content="#0f0e12"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <script src="/vendor/ethers.umd.min.js" defer></script>
 </head><body>
 <main class="app">
@@ -17,7 +17,7 @@
   <div class="trade">
     <div class="col">
       <section class="panel"><div class="hd"><span id="chartCap">Hyperliquid's price, 3 days</span><span class="key" id="chartKey" hidden><i></i>trades here</span></div><div class="pad"><div class="plot" id="plot"></div><p class="dim" id="chartNone" hidden></p></div></section>
-      <section class="panel"><div class="books"><div><div class="hd"><span>Book on Elysium</span><span>shares</span></div><div class="bk" id="ours"></div></div><div><div class="hd"><span>Hyperliquid</span><span>shares</span></div><div class="bk" id="theirs"></div></div></div></section>
+      <section class="panel"><div class="books"><div><div class="hd"><span>Book on Ink</span><span>shares</span></div><div class="bk" id="ours"></div></div><div><div class="hd"><span>Hyperliquid</span><span>shares</span></div><div class="bk" id="theirs"></div></div></div></section>
       <section class="panel"><div class="hd"><span>Settlement</span><span id="setCap"></span></div><div class="steps" id="steps"></div><div class="rules" id="setText"></div><div class="acts" id="acts" hidden></div></section>
       <section class="panel" id="sibP" hidden><div class="hd"><span>Other outcomes of this question</span><span>Hyperliquid, then bid / offer here</span></div><div class="mini" id="sib"></div></section>
       <section class="panel"><div class="hd"><span>Trades here</span><span id="trN"></span></div><div class="mini" id="trades"></div></section>
@@ -74,7 +74,7 @@ function bookHtml(a, b, fmt, sz, click) {
 }
 function chart() {
   const marks = m.trades.filter((t) => t.at).map((t) => ({ at: t.at, price: (side === 0 ? t.price : 1000 - t.price) / 1000, size: sh(t.amount) }));
-  const ok = plot.set({ line: (m.candles || []).map(([t, c]) => [t, side === 0 ? c : 1 - c]), marks, color: side === 0 ? '#50e3c2' : '#dff9f1', label: `Hyperliquid's price of ${m.sides[side]} over three days` });
+  const ok = plot.set({ line: (m.candles || []).map(([t, c]) => [t, side === 0 ? c : 1 - c]), marks, color: side === 0 ? '#7132f5' : '#f6f4ff', label: `Hyperliquid's price of ${m.sides[side]} over three days` });
   $('chartCap').textContent = `Hyperliquid's price of ${m.sides[side]}, 3 days`; show($('chartKey'), ok && marks.length); show($('chartNone'), !ok); $('chartNone').textContent = m.live ? 'Not enough trades on Hyperliquid yet to draw a line.' : 'Hyperliquid no longer serves the price history of this outcome.';
 }
 /** Where the market stands, and what anyone can do to move it on. */
@@ -83,7 +83,7 @@ function settlement() {
   const step = (on, done, title, text) => `<div class="${on ? 'on' : done ? 'done' : ''}"><b>${title}</b>${text}</div>`;
   put($('steps'), step(st === 0, st > 0, m.live ? 'Trading' : 'Ended', m.live ? 'on both books' : 'on Hyperliquid') + step(st === 1 || st === 2, st === 3, st === 2 ? 'Challenged' : 'Reported', st ? `with ${st === 2 ? 'two bonds' : 'a ' + bond + ' USDC bond'}` : 'after Hyperliquid settles') + step(false, st === 3, st === 2 ? 'Arbiter' : 'Window', st === 2 ? `has ${span(cfg.ruling || 259200)} to rule` : `${win} to challenge`) + step(st === 3, false, 'Final', st === 3 ? 'shares redeem for USDC' : 'shares pay out'));
   $('setCap').textContent = ['Open', 'Reported', 'Challenged', 'Final'][st]; const acts = []; let text;
-  if (!cfg.book) text = 'Trading opens when the contracts are on Elysium. Until then this page shows the market as Hyperliquid lists it.';
+  if (!cfg.book) text = 'Trading opens when the contracts are on Ink. Until then this page shows the market as Hyperliquid lists it.';
   else if (st === 0) {
     if (m.live) text = `When Hyperliquid settles this outcome, anyone can report the result to the oracle with a ${bond} USDC bond. Trading here closes the moment a result is reported.`;
     else if (m.unknown) text = 'Hyperliquid has no record of an outcome with this number.';
@@ -129,7 +129,7 @@ function paint() {
   $('title').textContent = m.questionTitle || m.title; $('sub').textContent = m.questionTitle ? m.title : '';
   gauge(); chart(); settlement(); const A = asks(), B = bids(), h = hlOf(side), best = act === 'sell' ? B[0] : A[0];
   put($('segSide'), m.sides.map((s, i) => `<button data-s="${i}" class="${i === side ? 'on' : ''}">${esc(s)}</button>`).join(''));
-  put($('ours'), state() ? '<div class="none">Trading closed here when the result was reported. An order still open can only be cancelled, and returns what it locks.</div>' : cfg.book ? bookHtml(A, B, cents, sh, true) : '<div class="none">Opens when the contracts are on Elysium.</div>');
+  put($('ours'), state() ? '<div class="none">Trading closed here when the result was reported. An order still open can only be cancelled, and returns what it locks.</div>' : cfg.book ? bookHtml(A, B, cents, sh, true) : '<div class="none">Opens when the contracts are on Ink.</div>');
   const hb = m.hlBook, f = (x) => x.map(([p, a]) => [1 - p, a]);
   put($('theirs'), hb ? bookHtml(side === 0 ? hb.asks : f(hb.bids), side === 0 ? hb.bids : f(hb.asks), (p) => (p * 100).toFixed(1) + '¢', (a) => Number(a).toLocaleString('en-US', { maximumFractionDigits: 0 }), false) : `<div class="none">${m.live ? 'Hyperliquid did not answer just now.' : 'This outcome no longer trades on Hyperliquid.'}</div>`);
   show($('sibP'), m.siblings.length); put($('sib'), m.siblings.map((s) => `<a class="it ${s.id === id ? 'on' : ''}" href="/market?id=${s.id}"><span>${esc(s.title)}</span><span>${hlc(s.hl)}</span><span class="dim">${s.bid || s.ask ? cents(s.bid) + ' / ' + cents(s.ask) : 'no orders'}</span></a>`).join(''));

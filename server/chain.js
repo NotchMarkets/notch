@@ -4,13 +4,14 @@ import { ethers } from 'ethers';
 import { BOOK_ABI, ORACLE_ABI, ERC20_ABI } from '../client/abi.js';
 import { RPC_URLS, CHAIN_ID, MAINNET, BOOK, ORACLE, num, sleep } from './config.js';
 
-// The public endpoint is rate limited, so requests start RPC_GAP_MS apart and a refusal is retried more slowly.
-// With several RPC addresses, a refusal moves on to the next one first.
-const GAP = num('RPC_GAP_MS', MAINNET ? 100 : 0), TRIES = 4;
+// The public endpoints are rate limited, so requests start RPC_GAP_MS apart and a refusal is retried more slowly.
+// With several RPC addresses, a refusal moves on to the next one first, and the first is asked again a minute later.
+const GAP = num('RPC_GAP_MS', MAINNET ? 150 : 0), TRIES = 4;
 class PacedProvider extends ethers.JsonRpcProvider {
-  #slot = 0; #at = 0;
+  #slot = 0; #at = 0; #moved = 0;
   async _send(payload) {
     const now = Date.now(), at = Math.max(now, this.#slot); this.#slot = at + GAP; if (at > now) await sleep(at - now);
+    if (this.#at % RPC_URLS.length && Date.now() - this.#moved > 60_000) this.#at = 0;
     let last;
     for (let i = 0; i < Math.max(TRIES, RPC_URLS.length); i++) {
       try {
@@ -19,7 +20,7 @@ class PacedProvider extends ethers.JsonRpcProvider {
         const j = await r.json(), all = Array.isArray(j) ? j : [j];
         if (all.some((x) => x.error && (x.error.code === 429 || /too many requests|rate limit/i.test(x.error.message || '')))) throw new Error('the RPC is rate limiting');
         return all;
-      } catch (e) { last = e; this.#at++; if (RPC_URLS.length === 1 || i >= RPC_URLS.length - 1) await sleep(300 * 2 ** Math.min(i, 3)); }
+      } catch (e) { last = e; this.#at++; this.#moved = Date.now(); if (RPC_URLS.length === 1 || i >= RPC_URLS.length - 1) await sleep(300 * 2 ** Math.min(i, 3)); }
     }
     throw last;
   }
@@ -45,18 +46,19 @@ export async function readMany(calls) {
 
 /**
  * Follow every event of one contract from `from` on. Each call to next(head) reads up to `steps` ranges and hands the
- * parsed events over in order. A range the RPC refuses shrinks; a range it answers grows. Elysium makes about six
- * blocks a second and its public endpoint answers ranges of millions of blocks, up to ten thousand events at a time.
+ * parsed events over in order. A range the RPC refuses shrinks; a range it answers grows, up to LOG_RANGE blocks. Ink
+ * makes one block a second. Its public endpoints answer ranges of 10,000 blocks (QuickNode) and 1,000 (Gelato).
  */
-export function follow(contract, from, onEvent, { steps = 25, max = 2_000_000 } = {}) {
-  let at = Math.max(0, from), size = MAINNET ? 500_000 : 5_000;
+const RANGE = num('LOG_RANGE', MAINNET ? 10_000 : 2_000_000);
+export function follow(contract, from, onEvent, { steps = 25, max = RANGE } = {}) {
+  let at = Math.max(0, from), size = Math.min(max, MAINNET ? 10_000 : 5_000);
   return {
     get block() { return at - 1; },
     async next(head) {
       for (let i = 0; i < steps && at <= head; i++) {
         const to = Math.min(head, at + size - 1); let logs;
         try { logs = await provider.getLogs({ address: contract.target, fromBlock: at, toBlock: to }); }
-        catch (e) { if (size <= 2_000) throw e; size = Math.max(2_000, Math.floor(size / 4)); continue; }
+        catch (e) { if (size <= 100) throw e; size = Math.max(100, Math.floor(size / 4)); continue; }
         for (const l of logs) { const ev = contract.interface.parseLog(l); if (ev) onEvent(ev, l); }
         at = to + 1; if (logs.length < 2_000) size = Math.min(max, size * 2);
       }
@@ -65,20 +67,27 @@ export function follow(contract, from, onEvent, { steps = 25, max = 2_000_000 } 
   };
 }
 
-const NODE_IF = '0x00000000000000000000000000000000000000C8', nodeI = new ethers.Interface(['function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)']);
-/** Gas a transaction needs on top of its execution to pay for posting its data to HyperEVM, the chain Elysium settles to. Zero on a local chain. */
-export async function l1Gas(to, data) {
+const GPO = '0x420000000000000000000000000000000000000F', gpoI = new ethers.Interface(['function getL1FeeUpperBound(uint256 size) view returns (uint256)']);
+let l1 = { at: 0, size: 0, v: 0n };
+/**
+ * What Ink charges, in wei, for posting a transaction of `size` bytes to Ethereum: the most it can be. OP Stack chains
+ * take it from the sender's balance on top of the gas, so it never goes into a gas limit. Zero on a local chain.
+ */
+export async function l1Fee(size) {
   if (!MAINNET) return 0n;
-  try { return nodeI.decodeFunctionResult('gasEstimateL1Component', await provider.call({ to: NODE_IF, data: nodeI.encodeFunctionData('gasEstimateL1Component', [to, false, data]) }))[0]; } catch { return 400_000n; }
+  if (Date.now() - l1.at > 15_000 || l1.size !== size) { try { l1 = { at: Date.now(), size, v: gpoI.decodeFunctionResult('getL1FeeUpperBound', await provider.call({ to: GPO, data: gpoI.encodeFunctionData('getL1FeeUpperBound', [size]) }))[0] }; } catch {} }
+  return l1.v;
 }
 
-let price = { at: 0, v: 0n };
+let price = { at: 0, v: 0n }, tipNow = { at: 0, v: 0n };
 export async function gasPrice() { if (Date.now() - price.at > 15_000) price = { v: BigInt(await provider.send('eth_gasPrice', [])), at: Date.now() }; return price.v; }
+/** The priority fee the node suggests: a thousandth of a gwei on Ink in December 2026. Zero where the node has none. */
+async function tip() { if (Date.now() - tipNow.at > 15_000) tipNow = { v: BigInt((await provider.send('eth_maxPriorityFeePerGas', []).catch(() => null)) || 0), at: Date.now() }; return tipNow.v; }
 
 /**
  * One key, one transaction at a time, in the order they were asked for. The nonce is only taken once the chain has
- * accepted the transaction, so a refused one leaves no gap behind it. Elysium, like other Arbitrum chains, orders by
- * arrival and takes no tips, so the priority fee is zero and the cap is three times the current gas price.
+ * accepted the transaction, so a refused one leaves no gap behind it. Ink, like other OP Stack chains, puts the higher
+ * priority fee first, so the sender offers the tip the node suggests and caps the fee at three times the gas price on top.
  */
 export class Sender {
   #w; #q = Promise.resolve(); #nonce = null;
@@ -90,7 +99,7 @@ export class Sender {
   async #go(to, data, gasLimit, again = true) {
     gasLimit ??= ((await provider.estimateGas({ from: this.address, to, data })) * 14n) / 10n; // throws with the revert reason
     if (this.#nonce === null) this.#nonce = await provider.getTransactionCount(this.address, 'pending');
-    const raw = await this.#w.signTransaction({ type: 2, chainId: CHAIN_ID, to, data, value: 0n, nonce: this.#nonce, gasLimit, maxFeePerGas: (await gasPrice()) * 3n, maxPriorityFeePerGas: 0n });
+    const t = await tip(), raw = await this.#w.signTransaction({ type: 2, chainId: CHAIN_ID, to, data, value: 0n, nonce: this.#nonce, gasLimit, maxFeePerGas: (await gasPrice()) * 3n + t, maxPriorityFeePerGas: t });
     const hash = ethers.keccak256(raw);
     try { await provider.send('eth_sendRawTransaction', [raw]); this.#nonce++; }
     catch (e) {

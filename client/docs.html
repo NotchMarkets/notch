@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Docs · NOTCH</title>
-<meta name="description" content="How NOTCH brings Hyperliquid's HIP-4 outcome markets to Elysium: shares, the order book, settlement, fees, quantum-safe accounts, agents, contracts and the API.">
-<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#030c0a"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
+<meta name="description" content="How NOTCH brings Hyperliquid's HIP-4 outcome markets to Ink: shares, the order book, settlement, fees, quantum-safe accounts, agents, contracts and the API.">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#0f0e12"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/app.css">
 <style>
 html{scroll-behavior:smooth;scroll-padding-top:92px}.doc{display:grid;grid-template-columns:210px minmax(0,1fr);gap:0 6vw;align-items:start;margin-top:40px}
 .toc{position:sticky;top:96px;display:flex;flex-direction:column}.toc a{position:relative;font:700 20px/1.1 var(--head);color:var(--mute);padding:7px 0 6px 22px}.toc a:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--line2)}.toc a:after{content:"";position:absolute;left:0;top:10px;width:7px;height:13px;background:transparent;transition:background .15s}.toc a:hover{color:#fff}.toc a.on{color:var(--ink)}.toc a.on:after{background:var(--g)}
@@ -17,9 +17,9 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}.doc{display:grid;grid-templ
   <nav class="toc" id="toc" aria-label="On this page"><a href="#what">Overview</a><a href="#shares">Shares</a><a href="#book">Order book</a><a href="#prices">Prices</a><a href="#oracle">Settlement</a><a href="#fees">Fees</a><a href="#accounts">Quantum accounts</a><a href="#agents">Agents</a><a href="#contracts">Contracts</a><a href="#run">Run it yourself</a><a href="#api">API</a><a href="#risks">Risks</a></nav>
   <div class="prose">
     <h2 id="what">Overview</h2>
-    <p>Hyperliquid lists outcome markets under HIP-4. Each one is a question with two sides, priced between 0 and 1 and settled to a fraction when the answer is known. NOTCH gives every one of them an order book on Elysium, under the same outcome id.</p>
-    <p>Three things are read from Hyperliquid's public API: the list of outcomes, the reference price shown beside the book here, and the result. Orders, matching, USDC, shares and payouts all live in contracts on Elysium.</p>
-    <dl class="defs"><dt>Chain</dt><dd id="dChain">Elysium, chain id 99901. Gas is paid in HYPE.</dd><dt>Collateral</dt><dd id="dUsdc">USDC, six decimals</dd><dt>OutcomeBook</dt><dd id="dBook">On Elysium at launch</dd><dt>MirrorOracle</dt><dd id="dOracle">On Elysium at launch</dd><dt>HashAccountFactory</dt><dd id="dFactory">On Elysium at launch</dd><dt>Fee address</dt><dd id="dSink">Fixed at deployment</dd><dt>Arbiter</dt><dd id="dArb">Fixed at deployment</dd></dl>
+    <p>Hyperliquid lists outcome markets under HIP-4. Each one is a question with two sides, priced between 0 and 1 and settled to a fraction when the answer is known. NOTCH gives every one of them an order book on Ink, under the same outcome id.</p>
+    <p>Three things are read from Hyperliquid's public API: the list of outcomes, the reference price shown beside the book here, and the result. Orders, matching, USDC, shares and payouts all live in contracts on Ink.</p>
+    <dl class="defs"><dt>Chain</dt><dd id="dChain">Ink, chain id 57073. Gas is paid in ETH.</dd><dt>Collateral</dt><dd id="dUsdc">USDC, six decimals</dd><dt>OutcomeBook</dt><dd id="dBook">On Ink at launch</dd><dt>MirrorOracle</dt><dd id="dOracle">On Ink at launch</dd><dt>HashAccountFactory</dt><dd id="dFactory">On Ink at launch</dd><dt>Fee address</dt><dd id="dSink">Fixed at deployment</dd><dt>Arbiter</dt><dd id="dArb">Fixed at deployment</dd></dl>
 
     <h2 id="shares">Shares</h2>
     <p>A market has two sides, numbered 0 and 1 and named the way Hyperliquid names them: Yes and No, Long and Short, Over and Under, or two teams.</p>
@@ -41,7 +41,7 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}.doc{display:grid;grid-templ
     <p>The repository includes a quoter that anyone can run with their own wallet. It keeps a bid and an offer around Hyperliquid's price on the newest outcomes and a few of the oldest. It places ordinary orders and has no special access.</p>
 
     <h2 id="oracle">Settlement</h2>
-    <p>A contract on Elysium cannot read Hyperliquid, so each result is carried over by a report with money behind it.</p>
+    <p>A contract on Ink cannot read Hyperliquid, so each result is carried over by a report with money behind it.</p>
     <ul><li><b>Report.</b> Once Hyperliquid settles an outcome, anyone calls <code>report(id, value)</code> and posts <span class="cBond">10</span> USDC. The value is Hyperliquid's <code>settleFraction</code> in millionths. Trading in that market stops at once; waiting orders can still be cancelled and pairs merged.</li><li><b>Window.</b> For <span class="cWin">2 hours</span> anyone can call <code>challenge(id, otherValue)</code> with the same bond.</li><li><b>Final.</b> If nobody did, anyone calls <code>finalize(id)</code>. The value can never change again, the bond goes back, and <code>redeem</code> opens.</li><li><b>Ruling.</b> If somebody did, the arbiter calls <code>rule(id, value)</code> with the value Hyperliquid published. Whoever gave that value receives both bonds. If neither did, both go to the fee address.</li><li><b>Dismissal.</b> If Hyperliquid has not settled the outcome yet, the arbiter calls <code>dismiss(id)</code>. The report is erased and trading opens again. The challenger gets their own bond and half of the reporter's, and the other half goes to the fee address, so stopping a market early always costs something.</li><li><b>Time runs out.</b> If the arbiter does nothing for <span class="cRul">3 days</span>, anyone calls <code>timeout(id)</code>. The market settles at 50¢ a side and both bonds go back.</li></ul>
     <p>The result is easy to check. Hyperliquid's info API answers <code>{"type":"settledOutcome","outcome":id}</code> with the settle fraction. NOTCH's keeper asks it, reports results for every market that holds money here, and challenges any report that disagrees. It uses the same public functions as everybody else.</p>
     <p>The arbiter can decide a challenged report inside its time limit, and that is all. It cannot report, cannot touch a result nobody challenged, cannot change a final one, and has no access to the book. Bonds are credited and taken out with <code>collect()</code>.</p>
@@ -49,7 +49,7 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}.doc{display:grid;grid-templ
     <h2 id="fees">Fees</h2>
     <p>There is one fee. An order that trades at once pays <span class="cFee">1%</span> of the cheaper side, which is the smaller of <code>p</code> and <code>1 − p</code>, for each share it trades.</p>
     <dl class="defs"><dt>A trade at 50¢</dt><dd><span id="f50">0.50¢</span> a share</dd><dt>A trade at 80¢ or 20¢</dt><dd><span id="f20">0.20¢</span> a share</dd><dt>A trade at 95¢ or 5¢</dt><dd><span id="f05">0.05¢</span> a share</dd><dt>An order that waited and was filled</dt><dd>Free</dd><dt>Cancel, split, merge, redeem, deposit, withdraw</dt><dd>Free</dd></dl>
-    <p>The fee goes to the fee address inside the book, in the same transaction as the trade. The rate and the address are fixed at deployment, and the contract cannot be deployed with a rate above 2%. Every action also costs gas, in HYPE<span id="gas"></span>.</p>
+    <p>The fee goes to the fee address inside the book, in the same transaction as the trade. The rate and the address are fixed at deployment, and the contract cannot be deployed with a rate above 2%. Every action also costs gas, in ETH<span id="gas"></span>.</p>
 
     <h2 id="accounts">Quantum accounts</h2>
     <p>A <a href="/quantum">quantum-safe account</a> is a small contract that obeys hash-based signatures. Its owner is the Merkle root of 256 one-time Winternitz keys, all derived from one seed in your browser. No elliptic-curve key can place its orders or move its USDC.</p>
@@ -75,7 +75,7 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}.doc{display:grid;grid-templ
     <pre>npm install
 npm run build     # needs Foundry
 npm run dev       # http://localhost:8394</pre>
-    <p>To report, challenge and finalize on Elysium from your own server, start it with a key that holds HYPE for gas and USDC for bonds. To quote markets, run the quoter.</p>
+    <p>To report, challenge and finalize on Ink from your own server, start it with a key that holds ETH on Ink for gas and USDC for bonds. To quote markets, run the quoter.</p>
     <pre>KEEPER_KEY=0x… npm start
 QUOTER_KEY=0x… npm run quote</pre>
 
@@ -85,8 +85,8 @@ QUOTER_KEY=0x… npm run quote</pre>
     <pre id="curl">curl /api/market/59399</pre>
 
     <h2 id="risks">Risks</h2>
-    <ul><li><b>Contracts.</b> They are open source and tested, and have not been audited yet. A bug could lose money.</li><li><b>Settlement.</b> A wrong report that nobody challenges inside the window becomes final. A challenged one depends on the arbiter; if it never rules, the market settles at 50¢ a side.</li><li><b>Thin books.</b> With few orders, prices are wide. A limit order never pays more than you chose.</li><li><b>Old orders.</b> An order waits until it trades, you cancel it or a result is reported. If the answer is already known and your order is still there, somebody will take it. Cancel before a market ends.</li><li><b>Hyperliquid.</b> Results follow Hyperliquid's. If it settles an outcome in a way you disagree with, the same value applies here.</li><li><b>USDC.</b> Shares are paid for and paid out in USDC bridged from HyperEVM. The owner of Elysium's token bridge can upgrade the token, and Circle can pause USDC or freeze an address on HyperEVM, the bridge's included. These contracts cannot undo either.</li><li><b>Quantum accounts.</b> Nobody can replace a lost backup key.</li></ul>
-    <p>NOTCH is an independent project. Hyperliquid and Elysium do not run it or endorse it. Some places restrict prediction markets, so check the rules where you live.</p>
+    <ul><li><b>Contracts.</b> They are open source and tested, and have not been audited yet. A bug could lose money.</li><li><b>Settlement.</b> A wrong report that nobody challenges inside the window becomes final. A challenged one depends on the arbiter; if it never rules, the market settles at 50¢ a side.</li><li><b>Thin books.</b> With few orders, prices are wide. A limit order never pays more than you chose.</li><li><b>Old orders.</b> An order waits until it trades, you cancel it or a result is reported. If the answer is already known and your order is still there, somebody will take it. Cancel before a market ends.</li><li><b>Hyperliquid.</b> Results follow Hyperliquid's. If it settles an outcome in a way you disagree with, the same value applies here.</li><li><b>USDC.</b> Shares are paid for and paid out in USDC that Circle issues on Ink itself. Circle can pause it, freeze an address or upgrade the token contract. These contracts cannot undo any of that.</li><li><b>Quantum accounts.</b> Nobody can replace a lost backup key.</li></ul>
+    <p>NOTCH is an independent project. Hyperliquid, Ink and Kraken do not run it or endorse it. Some places restrict prediction markets, so check the rules where you live.</p>
   </div></div>
 </main>
 <script type="module">

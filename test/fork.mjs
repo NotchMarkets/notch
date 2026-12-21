@@ -1,4 +1,4 @@
-// The contracts with the real USDC: a private copy of Elysium taken at its latest block, where the token, its
+// The contracts with the real USDC: a private copy of Ink taken at its latest block, where Circle's token, its
 // proxy and its rules are the live ones. The public RPC is only read; every transaction stays on this machine.
 //   node test/fork.mjs
 import { ethers } from 'ethers';
@@ -10,18 +10,19 @@ let n = 0; const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.ex
 const PORT = +(process.env.PORT || 8397), S = U, LIVE = process.env.RPC_URL || RPC, YES = 0, NO = 1, M = 71348; // any outcome id will do
 
 // ---- the live chain, read only
-const live = new ethers.JsonRpcProvider(LIVE, 99901, { staticNetwork: true, batchMaxCount: 1 });
+const live = new ethers.JsonRpcProvider(LIVE, 57073, { staticNetwork: true, batchMaxCount: 1 });
 const head = await live.getBlockNumber(), gasPrice = BigInt(await live.send('eth_gasPrice', []));
-const logs = await live.getLogs({ address: USDC, topics: [ethers.id('Transfer(address,address,uint256)')], fromBlock: head - 20000, toBlock: head });
+// Gelato's public endpoint answers log ranges of 1,000 blocks, and Ink makes one block a second
+const logs = []; for (let to = head; to > head - 10000 && logs.length < 3000; to -= 1000) logs.push(...(await live.getLogs({ address: USDC, topics: [ethers.id('Transfer(address,address,uint256)')], fromBlock: to - 999, toBlock: to })));
 const seen = [...new Set(logs.map((l) => ethers.getAddress('0x' + l.topics[2].slice(26))))].slice(0, 400), bal = new ethers.Interface(ERC20_ABI);
 const mc = new ethers.Contract('0xcA11bde05977b3631167028862bE2a173976CA11', ['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) view returns ((bool success, bytes returnData)[])'], live);
 const held = await mc.aggregate3(seen.map((a) => ({ target: USDC, allowFailure: true, callData: bal.encodeFunctionData('balanceOf', [a]) })));
 let holder = ''; for (const [i, a] of seen.entries()) if (BigInt(held[i].returnData) > 5_000n * U && (await live.getCode(a)) === '0x') { holder = a; break; }
-ok(holder, 'a wallet that holds USDC on Elysium');
+ok(holder, 'a wallet that holds USDC on Ink');
 
 // ---- a private copy of it
-const anvil = await startAnvil(PORT, 99901, LIVE); process.on('exit', anvil.stop);
-const p = new ethers.JsonRpcProvider(anvil.url, 99901, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 }), tx = async (x) => (await x).wait();
+const anvil = await startAnvil(PORT, 57073, LIVE); process.on('exit', anvil.stop);
+const p = new ethers.JsonRpcProvider(anvil.url, 57073, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 }), tx = async (x) => (await x).wait();
 const people = {}; for (const k of ['deployer', 'alice', 'bob', 'carol', 'arbiter', 'sink']) { const w = new ethers.NonceManager(ethers.Wallet.createRandom(p)); w.at = await w.getAddress(); await p.send('anvil_setBalance', [w.at, '0xde0b6b3a7640000']); people[k] = w; }
 const { deployer, alice, bob, carol, arbiter, sink } = people, usdc = new ethers.Contract(USDC, [...ERC20_ABI, 'function name() view returns (string)', 'function symbol() view returns (string)', 'function decimals() view returns (uint8)'], p);
 ok((await usdc.symbol()) === 'USDC' && Number(await usdc.decimals()) === 6, 'the collateral is USDC with six decimals');
@@ -50,7 +51,7 @@ await act('split', carol, 'split', [M, 100n * S]); await act('merge', carol, 'me
 const Q = makeQ(ethers), seed = ethers.randomBytes(32), levels = await Q.tree(seed, 0, 3), f = new ethers.Contract(d.qfactory, QFACTORY_ABI, p), acct = await f.addressOf(Q.rootOf(levels), 3);
 await act('open a quantum-safe account', bob, 'create', [Q.rootOf(levels), 3], f); await tx(usdc.connect(giver).transfer(acct, 100n * U));
 const calls = [{ to: USDC, data: usdc.interface.encodeFunctionData('approve', [d.book, 40n * U]) }, { to: d.book, data: book.interface.encodeFunctionData('place', [M, true, false, 400, 100n * S, 0, 40]) }], A = new ethers.Contract(acct, ACCOUNT_ABI, p);
-await act('order from a quantum-safe account', alice, 'execute', [calls, 0, Q.sign(seed, 0, 0, Q.digest(99901, acct, 0, 0, calls)), Q.path(levels, 0)], A);
+await act('order from a quantum-safe account', alice, 'execute', [calls, 0, Q.sign(seed, 0, 0, Q.digest(57073, acct, 0, 0, calls)), Q.path(levels, 0)], A);
 ok((await book.ordersOf(acct)).length === 1 && (await usdc.balanceOf(acct)) === 60n * U, 'one signature approved USDC and placed the order');
 
 // ---- settlement, with real bonds
@@ -65,8 +66,15 @@ ok((await oracle.owed(bob.at)) === 2n * DEFAULTS.bond, 'the right side of a chal
 for (const w of [alice, bob, carol, sink]) { const c = await book.cash(w.at); if (c > 0n) await act('withdraw', w, 'withdraw', [c]); }
 ok((await usdc.balanceOf(d.book)) === 40n * U, 'all that is left in the book is the order of the quantum-safe account');
 
-// ---- what each action costs on Elysium right now: gas to run it, and its share of posting data to HyperEVM
-const node = new ethers.Interface(['function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)']), hype = Number((await (await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"type":"allMids"}' })).json()).HYPE), said = new Set();
-console.log(`gas ${ethers.formatUnits(gasPrice, 'gwei')} gwei, HYPE $${hype}, block ${head}`);
-for (const [label, g, to, data] of used) { if (said.has(label)) continue; said.add(label); const l1 = node.decodeFunctionResult('gasEstimateL1Component', await live.call({ to: '0x00000000000000000000000000000000000000C8', data: node.encodeFunctionData('gasEstimateL1Component', [USDC, false, data]) }))[0], all = g + l1; console.log(`${label.padEnd(42)} ${g.toLocaleString('en-US').padStart(10)} + ${l1.toLocaleString('en-US').padStart(7)} gas   ${((Number(all * gasPrice) / 1e18) * hype * 100).toFixed(2)}¢`); }
+// ---- what each action costs on Ink right now: gas to run it, and the fee for posting it to Ethereum, which OP Stack
+// chains take from the balance outside the gas
+const gpo = new ethers.Interface(['function getL1Fee(bytes) view returns (uint256)']), tip = BigInt(await live.send('eth_maxPriorityFeePerGas', [])), said = new Set();
+const eth = Number((await (await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"type":"allMids"}' })).json()).ETH);
+console.log(`gas ${ethers.formatUnits(gasPrice, 'gwei')} gwei with a tip of ${ethers.formatUnits(tip, 'gwei')}, ETH $${eth}, block ${head}`);
+for (const [label, g, to, data] of used) {
+  if (said.has(label)) continue; said.add(label);
+  const unsigned = ethers.Transaction.from({ type: 2, chainId: 57073, nonce: 40, gasLimit: (g * 14n) / 10n, maxFeePerGas: gasPrice * 3n + tip, maxPriorityFeePerGas: tip, to, data }).unsignedSerialized;
+  const l1 = BigInt(await live.call({ to: '0x420000000000000000000000000000000000000F', data: gpo.encodeFunctionData('getL1Fee', [unsigned]) })), all = g * gasPrice + l1;
+  console.log(`${label.padEnd(42)} ${g.toLocaleString('en-US').padStart(10)} gas + ${l1.toLocaleString('en-US').padStart(14)} wei to post   ${((Number(all) / 1e18) * eth * 100).toFixed(3)}¢`);
+}
 console.log(`fork: ${n} checks passed with the real USDC`); anvil.stop(); process.exit(0);

@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ethers } from 'ethers';
-import { book, gasPrice, reason } from './chain.js';
+import { book, gasPrice, l1Fee, reason } from './chain.js';
 import { mirror, chain, fixed, refreshCatalog, refreshMids, refreshChain, readBookLog, savePast, config, marketsView, marketView, accountView, tradesView, statsView } from './state.js';
 import { keeper, arbiter, keeperRun, notes } from './keeper.js';
 import { relay, checkRelay, relayCreate, relayExecute, bad } from './relay.js';
@@ -37,8 +37,8 @@ async function json(req, res, code, body) {
 }
 // the market list is the same for everyone and large, so it is put together once a second at most
 let list = { at: 0, v: '' }; const marketList = () => { if (Date.now() - list.at > 900) list = { at: Date.now(), v: JSON.stringify(marketsView()) }; return list.v; };
-/** Gas the first order in a market takes, its share of Ethereum data included: the dearest common order, 130,000 to 230,000 is usual (test/fork.mjs). */
-const ORDER_GAS = 340_000, sayCents = (c) => (c < 0.1 ? 'a tenth of a cent' : c < 1 ? c.toFixed(1) + '¢' : c < 100 ? Math.round(c) + '¢' : '$' + (c / 100).toFixed(2));
+/** Gas the first order in a market takes, the dearest common order (130,000 to 230,000 is usual, test/fork.mjs), and about its size in bytes for the fee to post it to Ethereum. */
+const ORDER_GAS = 340_000, ORDER_BYTES = 300, sayCents = (c) => (c < 1 ? Math.max(c, 0.01).toFixed(2) + '¢' : c < 100 ? Math.round(c) + '¢' : '$' + (c / 100).toFixed(2));
 const needBook = () => { if (!book) bad('the contracts are not deployed on this chain yet', 503); if (!fixed.done) bad('the chain is not answering yet', 503); };
 
 async function api(req, res, u, q) {
@@ -56,7 +56,7 @@ async function api(req, res, u, q) {
   const fresh = q.has('fresh') && allow('f:' + ip, 60, 60e3); // right after a transaction the app asks for a new reading
   if (u === '/api/trades') return json(req, res, 200, await tradesView());
   if (u === '/api/keeper') return json(req, res, 200, { address: keeper?.address || '', arbiter: !!arbiter, log: notes.slice(-40).reverse() });
-  if (u === '/api/gas') { const wei = await gasPrice(), hype = Number(mirror.mids.HYPE) || null; return json(req, res, 200, { wei: wei.toString(), hype, order: MAINNET && hype ? sayCents((ORDER_GAS * Number(wei) * hype) / 1e16) : null }); }
+  if (u === '/api/gas') { const wei = await gasPrice(), l1 = await l1Fee(ORDER_BYTES), eth = Number(mirror.mids.ETH) || null; return json(req, res, 200, { wei: wei.toString(), l1: l1.toString(), eth, order: MAINNET && eth ? sayCents(((ORDER_GAS * Number(wei) + Number(l1)) * eth) / 1e16) : null }); }
   let m;
   if ((m = /^\/api\/market\/(\d{1,12})$/.exec(u))) return json(req, res, 200, await marketView(Number(m[1]), fresh));
   if ((m = /^\/api\/account\/(0x[0-9a-fA-F]{40})$/.exec(u))) { needBook(); return json(req, res, 200, await accountView(ethers.getAddress(m[1].toLowerCase()), fresh)); }

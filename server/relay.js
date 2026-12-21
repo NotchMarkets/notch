@@ -3,7 +3,7 @@
 // signed calls if the relay is down.
 import { ethers } from 'ethers';
 import { ACCOUNT_ABI, QFACTORY_ABI, ACCOUNT_CODEHASH } from '../client/abi.js';
-import { provider, book, Sender, l1Gas, gasPrice, reason } from './chain.js';
+import { provider, book, Sender, gasPrice, reason } from './chain.js';
 import { fixed } from './state.js';
 import { keeper } from './keeper.js';
 import { allow } from './net.js';
@@ -21,7 +21,7 @@ export async function checkRelay() {
   if (!relayer) return; const was = relay.on;
   try { relay.on = (await provider.getBalance(relayer.address)) > (await gasPrice()) * CREATE_GAS * 20n; } catch { return; }
   relay.address = relay.on ? relayer.address : '';
-  if (was !== relay.on) log(relay.on ? `[relay] on, paying gas from ${relayer.address}` : `[relay] off: ${relayer.address} needs HYPE for gas`);
+  if (was !== relay.on) log(relay.on ? `[relay] on, paying gas from ${relayer.address}` : `[relay] off: ${relayer.address} needs ETH for gas`);
 }
 
 export const bad = (m, code = 400) => { throw Object.assign(new Error(m), { http: code }); };
@@ -68,7 +68,7 @@ export async function relayCreate(b, ip) {
   const p = open(address, b.root, height); opening.set(address, p); setTimeout(() => opening.delete(address), 120e3).unref(); p.catch(() => opening.delete(address)); return p;
 }
 async function open(address, root, height) {
-  const data = factory.interface.encodeFunctionData('create', [root, height]), tx = await relayer.send(QFACTORY, data, { gasLimit: CREATE_GAS + (await l1Gas(QFACTORY, data)) * 2n });
+  const data = factory.interface.encodeFunctionData('create', [root, height]), tx = await relayer.send(QFACTORY, data, { gasLimit: CREATE_GAS });
   relay.carried++; return { address, hash: tx.hash };
 }
 
@@ -93,10 +93,10 @@ export async function relayExecute(b, ip) {
 }
 async function carry(a, account, calls, index, b, checked) {
   // A generous gas limit, because unused gas costs nothing and an account refuses a batch that was sent with too little.
-  // It covers the signature check, the calls with half as much again on top of what they need now, and the share that
-  // pays for posting the data to Ethereum.
+  // It covers the signature check and the calls with half as much again on top of what they need now. The fee for
+  // posting the data to Ethereum is taken from the relay's balance outside the gas, as on every OP Stack chain.
   const need = await provider.estimateGas({ from: account, to: account, data: accountI.encodeFunctionData('run', [calls]) }).catch(() => 0n), room = [(need * 3n) / 2n, BigInt(calls.length) * 900_000n].reduce((x, y) => (x > y ? x : y));
-  const data = accountI.encodeFunctionData('execute', [calls, index, b.sig, b.path]), gasLimit = 600_000n + BigInt(a.height) * 9000n + (room > MOST ? MOST : room) + (await l1Gas(account, data)) * 2n; let ok;
+  const data = accountI.encodeFunctionData('execute', [calls, index, b.sig, b.path]), gasLimit = 600_000n + BigInt(a.height) * 9000n + (room > MOST ? MOST : room); let ok;
   try { ok = await a.c.execute.staticCall(calls, index, b.sig, b.path, { from: relayer.address, gasLimit }); } catch (e) { bad('the account refused that signature: ' + (reason(e) || `it does not match key ${index} of set ${a.epoch}`)); }
   checked(); // from here on the request is known to come from the account's owner
   if (!ok) bad('those calls would fail inside the account, so nothing was sent. Sign the next batch with a later key.');

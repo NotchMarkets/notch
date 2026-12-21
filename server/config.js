@@ -11,14 +11,17 @@ export const isAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test
 export const NAME = 'NOTCH', TICKER = '$NOTCH';
 export const PORT = +(env.PORT || 8394);
 
-// Elysium, an Arbitrum chain that settles to HyperEVM, with HYPE as gas
-export const CHAIN_ID = +(env.CHAIN_ID || 99901), MAINNET = CHAIN_ID === 99901;
-export const NETWORK = env.NETWORK || (MAINNET ? 'Elysium' : 'Local chain');
-/** One or more RPC addresses, comma separated: when one refuses, the next is asked. The default is public and needs no key. */
-export const RPC_URLS = (env.RPC_URL || 'https://rpc.elysium.kinetiq.xyz').split(',').map((s) => s.trim()).filter(Boolean);
-/** The address browsers and wallets are given. Keep provider keys out of it. */
-export const PUBLIC_RPC = env.PUBLIC_RPC_URL || (MAINNET ? 'https://rpc.elysium.kinetiq.xyz' : RPC_URLS[0]);
-export const EXPLORER = (env.EXPLORER ?? (MAINNET ? 'https://elysium.kinetiq.xyz/explorer' : '')).replace(/\/$/, '');
+// Ink, an OP Stack layer 2 that settles to Ethereum, with ETH as gas
+export const CHAIN_ID = +(env.CHAIN_ID || 57073), MAINNET = CHAIN_ID === 57073;
+export const NETWORK = env.NETWORK || (MAINNET ? 'Ink' : 'Local chain');
+/**
+ * One or more RPC addresses, comma separated: when one refuses, the next is asked. The defaults are Ink's two public
+ * endpoints and need no key. QuickNode's answers log ranges of 10,000 blocks and Gelato's 1,000, so QuickNode goes first.
+ */
+export const RPC_URLS = (env.RPC_URL || 'https://rpc-qnd.inkonchain.com,https://rpc-gel.inkonchain.com').split(',').map((s) => s.trim()).filter(Boolean);
+/** The address browsers and wallets are given. Keep provider keys out of it. Gelato's answers calls from any web page. */
+export const PUBLIC_RPC = env.PUBLIC_RPC_URL || (MAINNET ? 'https://rpc-gel.inkonchain.com' : RPC_URLS[0]);
+export const EXPLORER = (env.EXPLORER ?? (MAINNET ? 'https://explorer.inkonchain.com' : '')).replace(/\/$/, '');
 
 // contract addresses: written by scripts/deploy.mjs, or given as environment variables
 const dep = readJson(path.join(ROOT, 'deployments', CHAIN_ID + '.json'));

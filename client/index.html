@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NOTCH · Every Hyperliquid outcome, tradable on Elysium</title>
-<meta name="description" content="Every HIP-4 outcome live on Hyperliquid has an order book on Elysium. One USDC stands behind each pair of shares in a contract with no owner, and Hyperliquid's own result decides who is paid.">
-<meta property="og:type" content="website"><meta property="og:title" content="NOTCH · Split a dollar on anything"><meta property="og:description" content="Every Hyperliquid outcome, with its own order book on Elysium. One USDC behind each pair of shares. No owner.">
+<title>NOTCH · Every Hyperliquid outcome, tradable on Ink</title>
+<meta name="description" content="Every HIP-4 outcome live on Hyperliquid has an order book on Ink. One USDC stands behind each pair of shares in a contract with no owner, and Hyperliquid's own result decides who is paid.">
+<meta property="og:type" content="website"><meta property="og:title" content="NOTCH · Split a dollar on anything"><meta property="og:description" content="Every Hyperliquid outcome, with its own order book on Ink. One USDC behind each pair of shares. No owner.">
 <meta property="og:url" content="__ORIGIN__/"><meta property="og:image" content="__ORIGIN__/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#030c0a"><link rel="icon" href="/favicon.svg"><link rel="preload" href="/vendor/fonts/stencil.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/landing.css">
+<meta name="theme-color" content="#0f0e12"><link rel="icon" href="/favicon.svg"><link rel="preload" href="/vendor/fonts/stencil.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/landing.css">
 </head><body>
 
 <div class="stage" id="hero"><div class="pin">
   <canvas id="gl" aria-hidden="true"></canvas>
   <h1 id="h1"><span class="l1">Split a dollar</span> <span class="l2">on anything.</span></h1>
   <a class="read" id="read" href="/markets" hidden><span id="rQ"></span><b id="rO"></b><i><em><small id="r0"></small><strong id="p0"></strong></em><em><small id="r1"></small><strong id="p1"></strong></em></i></a>
-  <div class="lead" id="lead"><p>Every outcome live on Hyperliquid has an order book on Elysium. Buy a side at your price. If it wins, each share pays 1 USDC.</p><div class="row"><a class="btn solid" href="/markets">Open markets</a><a class="btn" href="#how">How it works</a></div><p class="stat" id="stat"></p></div>
+  <div class="lead" id="lead"><p>Every outcome live on Hyperliquid has an order book on Ink. Buy a side at your price. If it wins, each share pays 1 USDC.</p><div class="row"><a class="btn solid" href="/markets">Open markets</a><a class="btn" href="#how">How it works</a></div><p class="stat" id="stat"></p></div>
   <p class="opened" id="opened" aria-hidden="true">One dollar in.<br>Two sides out.</p>
 </div></div>
 
@@ -43,15 +43,15 @@
 </div></section>
 
 <section class="sec" id="mirror"><div class="wrap">
-  <div class="head"><h2>What crosses,<br>and what stays</h2><p>Three things come from Hyperliquid, and all three are public on its API, so anyone can check them. The money never leaves Elysium.</p></div>
+  <div class="head"><h2>What crosses,<br>and what stays</h2><p>Three things come from Hyperliquid, and all three are public on its API, so anyone can check them. The money never leaves Ink.</p></div>
   <div class="split">
     <div><h3>Read from Hyperliquid</h3><dl><dt>The list</dt><dd>Which outcomes exist, with their names, sides, rules and end times.</dd><dt>The price</dt><dd>Its order book and its price history, shown beside the book here.</dd><dt>The result</dt><dd>What each side pays, to the millionth of a dollar.</dd></dl></div>
-    <div class="g"><h3>Kept on Elysium</h3><dl><dt>Your orders</dt><dd>Every bid and offer rests in the contract until it trades or you cancel it.</dd><dt>Your dollars</dt><dd>One USDC behind each pair of shares, held by the book and by nobody else.</dd><dt>Your payout</dt><dd>Redeem and withdraw are yours to call, from this site or from a block explorer.</dd></dl></div>
+    <div class="g"><h3>Kept on Ink</h3><dl><dt>Your orders</dt><dd>Every bid and offer rests in the contract until it trades or you cancel it.</dd><dt>Your dollars</dt><dd>One USDC behind each pair of shares, held by the book and by nobody else.</dd><dt>Your payout</dt><dd>Redeem and withdraw are yours to call, from this site or from a block explorer.</dd></dl></div>
   </div>
 </div></section>
 
 <section class="sec" id="settle"><div class="wrap">
-  <div class="head"><h2>Whistle<br>to wallet</h2><p>A contract on Elysium cannot see Hyperliquid, so a person or a bot carries each result over, with money behind their word.</p></div>
+  <div class="head"><h2>Whistle<br>to wallet</h2><p>A contract on Ink cannot see Hyperliquid, so a person or a bot carries each result over, with money behind their word.</p></div>
   <div class="line" id="line">
     <div><h3>Hyperliquid settles</h3><p>The result is public: 1, 0, or any fraction between them for a market that pays by range.</p></div>
     <div><h3>Somebody reports it</h3><p>Anyone can, with a <span class="cBond">10</span> USDC bond. NOTCH runs a bot that does it for every market holding money. Trading here closes.</p></div>
@@ -64,9 +64,9 @@
 <section class="sec" id="contracts"><div class="wrap">
   <div class="head"><h2>Three contracts.<br>No owner.</h2><p>No admin key, no pause, no upgrade. What was set on the first day, the fee and the challenge window included, is set for good.</p></div>
   <div class="abi">
-    <div><h3>OutcomeBook</h3><p>Holds the USDC, the shares and every open order, and matches them.</p><ul><li><code>place</code> trades, then rests what is left</li><li><code>cancel</code> returns what the order locked</li><li><code>split</code> 1 USDC becomes one share of each side</li><li><code>merge</code> one share of each side becomes 1 USDC</li><li><code>redeem</code> shares become USDC once it is final</li><li><code>withdraw</code> your balance, to you only</li></ul><p class="ad" id="aB">On Elysium at launch</p></div>
-    <div><h3>MirrorOracle</h3><p>Stores one number per outcome: what the first side pays.</p><ul><li><code>report</code> a result, with a bond</li><li><code>challenge</code> it, with the same bond</li><li><code>finalize</code> once the window has passed</li><li><code>rule</code> the arbiter, on a challenge only</li><li><code>timeout</code> half a dollar each if it never rules</li><li><code>collect</code> bonds returned or won</li></ul><p class="ad" id="aO">On Elysium at launch</p></div>
-    <div><h3>HashAccountFactory</h3><p>Opens accounts that only a hash-based signature can move.</p><ul><li><code>create</code> an account from a Merkle root</li><li><code>execute</code> up to six calls with one key</li><li><code>rotate</code> install the next set of keys</li></ul><p class="ad" id="aQ">On Elysium at launch</p></div>
+    <div><h3>OutcomeBook</h3><p>Holds the USDC, the shares and every open order, and matches them.</p><ul><li><code>place</code> trades, then rests what is left</li><li><code>cancel</code> returns what the order locked</li><li><code>split</code> 1 USDC becomes one share of each side</li><li><code>merge</code> one share of each side becomes 1 USDC</li><li><code>redeem</code> shares become USDC once it is final</li><li><code>withdraw</code> your balance, to you only</li></ul><p class="ad" id="aB">On Ink at launch</p></div>
+    <div><h3>MirrorOracle</h3><p>Stores one number per outcome: what the first side pays.</p><ul><li><code>report</code> a result, with a bond</li><li><code>challenge</code> it, with the same bond</li><li><code>finalize</code> once the window has passed</li><li><code>rule</code> the arbiter, on a challenge only</li><li><code>timeout</code> half a dollar each if it never rules</li><li><code>collect</code> bonds returned or won</li></ul><p class="ad" id="aO">On Ink at launch</p></div>
+    <div><h3>HashAccountFactory</h3><p>Opens accounts that only a hash-based signature can move.</p><ul><li><code>create</code> an account from a Merkle root</li><li><code>execute</code> up to six calls with one key</li><li><code>rotate</code> install the next set of keys</li></ul><p class="ad" id="aQ">On Ink at launch</p></div>
   </div>
   <p class="aside">The book publishes three sums: balances, backing and open orders. Together they equal the USDC it holds, and a test runs thousands of random trading sessions to hold it to that. <a href="/docs#contracts">Every function</a></p>
 </div></section>
@@ -97,7 +97,7 @@
     <div class="ok"><h3>The oracle</h3><p>Bonded reports, a challenge window, an arbiter and a way out if the arbiter is silent.</p></div>
     <div class="ok"><h3>Hash accounts</h3><p>Trading without a wallet or gas, from an account no elliptic-curve key can move.</p></div>
     <div class="ok"><h3>Agents and Edge</h3><p>An MCP address, an agent kit, and a live board of every gap to Hyperliquid.</p></div>
-    <div id="rdM"><h3>Elysium</h3><p>The contracts and $NOTCH go live together.</p></div>
+    <div id="rdM"><h3>Ink</h3><p>The contracts and $NOTCH go live together.</p></div>
     <div><h3>Audit, then staking</h3><p>An outside review of all three contracts, then the contract that shares the fees.</p></div>
   </div>
 </div></section>
@@ -105,16 +105,16 @@
 <section class="sec" id="faq"><div class="wrap cols">
   <h2>Asked and answered</h2>
   <div class="faq">
-    <details open><summary>What is NOTCH?</summary><p>An order book on Elysium for the outcome markets Hyperliquid lists under HIP-4. The list, the reference prices and the results come from Hyperliquid. The orders, the USDC and the payouts live in contracts here.</p></details>
+    <details open><summary>What is NOTCH?</summary><p>An order book on Ink for the outcome markets Hyperliquid lists under HIP-4. The list, the reference prices and the results come from Hyperliquid. The orders, the USDC and the payouts live in contracts here.</p></details>
     <details><summary>Is the price here the same as on Hyperliquid?</summary><p>Not by rule. This is its own book, filled by whoever places orders in it. A share here and a share there pay the same at the end, so a gap between the two prices is worth something to whoever closes it.</p></details>
     <details><summary>Who holds my USDC?</summary><p>The book contract. One USDC stands behind every pair of shares, an open order locks exactly what it may spend, and the rest is your balance, which only you can withdraw.</p></details>
-    <details><summary>Can the team pause it or move funds?</summary><p>No. There is no function for it in any of the three contracts. One role exists, the arbiter, and all it can do is decide a result that somebody has challenged. USDC itself is bridged from HyperEVM: the owner of Elysium's bridge can upgrade it and Circle can freeze an address, and that is outside these contracts.</p></details>
+    <details><summary>Can the team pause it or move funds?</summary><p>No. There is no function for it in any of the three contracts. One role exists, the arbiter, and all it can do is decide a result that somebody has challenged. USDC itself is Circle's: Circle can pause it, freeze an address or upgrade the token, and that is outside these contracts.</p></details>
     <details><summary>Where do shares come from?</summary><p>From the trade. When somebody buying Yes at 60¢ meets somebody buying No at 40¢, their dollar becomes one share of each. When two sellers meet, the pair is retired and its dollar is split between them. When a buyer meets a seller of the same side, the share changes hands.</p></details>
     <details><summary>What if somebody reports a wrong result?</summary><p>Anyone can challenge it inside the window with the same bond. The arbiter rules for the value Hyperliquid published, and the wrong side's bond is lost. NOTCH's bot compares every report with Hyperliquid and challenges the ones that differ.</p></details>
-    <details><summary>What does it cost?</summary><p><span class="cFee">1%</span> of the cheaper side, and only for an order that trades at once. Waiting in the book, cancelling, splitting, merging, redeeming and withdrawing are free. Gas is paid in HYPE<span id="gasT"></span>.</p></details>
-    <details><summary>Do I need a wallet?</summary><p>No. The <a href="/quantum">Quantum page</a> opens an account in your browser and NOTCH's relay carries what it signs, so you need neither a wallet nor HYPE. You do need USDC on Elysium to trade with.</p></details>
+    <details><summary>What does it cost?</summary><p><span class="cFee">1%</span> of the cheaper side, and only for an order that trades at once. Waiting in the book, cancelling, splitting, merging, redeeming and withdrawing are free. Gas is paid in ETH<span id="gasT"></span>.</p></details>
+    <details><summary>Do I need a wallet?</summary><p>No. The <a href="/quantum">Quantum page</a> opens an account in your browser and NOTCH's relay carries what it signs, so you need neither a wallet nor ETH. You do need USDC on Ink to trade with.</p></details>
     <details><summary>What does quantum-safe mean here?</summary><p>An ordinary wallet is guarded by an elliptic-curve key, which a large enough quantum computer could work out. These accounts are guarded by one-time signatures built only from hashes. The chain underneath and USDC still use elliptic curves; your account does not.</p></details>
-    <details><summary>Is NOTCH part of Hyperliquid or Elysium?</summary><p>No. It is an independent project that reads Hyperliquid's public API and runs on Elysium. Neither of them operates it or stands behind it.</p></details>
+    <details><summary>Is NOTCH part of Hyperliquid, Ink or Kraken?</summary><p>No. It is an independent project that reads Hyperliquid's public API and runs on Ink. None of them operates it or stands behind it.</p></details>
     <details><summary>What are the risks?</summary><p>The contracts are open source and tested, and have not been audited yet. A wrong result that nobody challenges in time becomes final. A thin book has wide prices, so set your limit. Shares are paid in USDC and carry its risks. Some places restrict prediction markets, so check the rules where you live.</p></details>
   </div>
 </div></section>
